@@ -932,3 +932,19 @@ body { background: transparent; }
 .pkg-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .pkg-actions .lq.navy { flex: 1 1 auto; }
 .pkg-form { display: grid; gap: 14px; }
+
+/* ---------- home: create quote, then invoice and NDA under it ---------- */
+.home-actions { display: grid; gap: 14px; width: min(100%, 460px); }
+.home-actions .lq { width: 100%; }
+
+/* ---------- NDA: signature pad and signing page ---------- */
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 16px; }
+.sigpad { display: grid; gap: 8px; position: relative; }
+.sigpad canvas { width: 100%; height: 150px; touch-action: none; cursor: crosshair; background: #fff; border: 1px dashed var(--line); border-radius: 10px; }
+.sigpad .hint { position: absolute; top: 62px; inset-inline: 0; text-align: center; color: #9a9aae; font-size: 13px; pointer-events: none; }
+.sigpad.done img { max-width: 100%; height: 110px; object-fit: contain; object-position: right center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+:root[data-theme^="kit"] .sigpad canvas, :root[data-theme^="kit"] .sigpad.done img { border-radius: 0; }
+@media (max-width: 760px) {
+  .sign-page .edit-col { order: 2; }
+  .sig-grid { grid-template-columns: minmax(0, 1fr); }
+}

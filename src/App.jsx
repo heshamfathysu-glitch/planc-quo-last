@@ -26,6 +26,9 @@ const Editor = page(() => import("./pages/Editor.jsx"));
 const Quotes = page(() => import("./pages/Quotes.jsx"));
 const Invoices = page(() => import("./pages/Invoices.jsx"));
 const InvoiceEditor = page(() => import("./pages/InvoiceEditor.jsx"));
+const Ndas = page(() => import("./pages/Ndas.jsx"));
+const NdaEditor = page(() => import("./pages/NdaEditor.jsx"));
+const NdaSign = page(() => import("./pages/NdaSign.jsx"));
 const Clients = page(() => import("./pages/Clients.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
@@ -37,6 +40,8 @@ const TITLES = [
   ["/quotes", "سجل العروض"],
   ["/invoices", "الفواتير"],
   ["/invoice/", "تعديل الفاتورة"],
+  ["/ndas", "اتفاقيات عدم الإفصاح"],
+  ["/nda/", "اتفاقية عدم إفصاح"],
   ["/clients", "سجل العملاء"],
   ["/companies", "شركات التسويق والإنتاج"],
   ["/dashboard", "ملخص العروض"],
@@ -88,7 +93,7 @@ function BottomNav({ user, logout }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
-  const inMore = ["/invoices", "/invoice/", "/companies", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
+  const inMore = ["/invoices", "/invoice/", "/ndas", "/nda/", "/companies", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
   return (
     <>
       <nav className="bottomnav" aria-label="التنقل الرئيسي">
@@ -107,6 +112,7 @@ function BottomNav({ user, logout }) {
             <div className="grip" />
             <div className="user">{user.name}</div>
             <NavLink to="/invoices" onClick={close}>الفواتير</NavLink>
+            <NavLink to="/ndas" onClick={close}>اتفاقيات NDA</NavLink>
             <NavLink to="/companies" onClick={close}>شركات التسويق والإنتاج</NavLink>
             <NavLink to="/dashboard" onClick={close}>الملخص</NavLink>
             <NavLink to="/admin" onClick={close}>لوحة التحكم</NavLink>
@@ -131,6 +137,7 @@ function Shell({ children }) {
           <NavLink to="/" end>الرئيسية</NavLink>
           <NavLink to="/quotes">سجل العروض</NavLink>
           <NavLink to="/invoices">الفواتير</NavLink>
+          <NavLink to="/ndas">اتفاقيات NDA</NavLink>
           <NavLink to="/clients">العملاء</NavLink>
           <NavLink to="/companies">شركات التسويق والإنتاج</NavLink>
           <NavLink to="/dashboard">الملخص</NavLink>
@@ -170,6 +177,10 @@ function Starting() {
 function Gate() {
   const { user, isAdmin } = useAuth();
   const loc = useLocation();
+  // the client's signing link opens without an account
+  if (loc.pathname.startsWith("/sign/")) {
+    return <Suspense fallback={<Loading />}><Routes><Route path="/sign/:token" element={<NdaSign />} /></Routes></Suspense>;
+  }
   if (user === undefined) return <Starting />;
   if (!user) return loc.pathname.startsWith("/admin") ? <AdminLogin alone /> : <Login />;
   return (
@@ -181,6 +192,8 @@ function Gate() {
         <Route path="/quotes" element={<Quotes />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoice/:id" element={<InvoiceEditor />} />
+        <Route path="/ndas" element={<Ndas />} />
+        <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/dashboard" element={<Dashboard />} />
