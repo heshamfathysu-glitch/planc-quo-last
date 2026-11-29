@@ -80,3 +80,41 @@ export async function downloadInvoice(inv, theme) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// non-disclosure agreements use the same fonts, logo and theme as quotes
+export async function renderNda(nda, theme) {
+  const [{ buildNda }, assets] = await Promise.all([import("./nda.js"), loadAssets()]);
+  const blob = buildNda(nda, assets, theme).output("blob");
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+export const ndaFileName = (nda) => `${nda.number || "NDA"} - ${nda.client?.name || ""}.pdf`.replace(/[\\/:*?"<>|]+/g, "-");
+
+export async function downloadNda(nda, theme) {
+  const { url } = await renderNda(nda, theme);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ndaFileName(nda);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// phones: the share sheet (WhatsApp, mail...) with the PDF attached;
+// elsewhere the file is downloaded
+export async function shareNda(nda, theme) {
+  const { blob, url } = await renderNda(nda, theme);
+  URL.revokeObjectURL(url);
+  const file = new File([blob], ndaFileName(nda), { type: "application/pdf" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: `اتفاقية عدم إفصاح ${nda.number || ""}` });
+      return "shared";
+    } catch (e) {
+      if (e?.name === "AbortError") return "cancelled";
+    }
+  }
+  await downloadNda(nda, theme);
+  return "downloaded";
+}
