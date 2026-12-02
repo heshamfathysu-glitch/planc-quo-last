@@ -35,6 +35,9 @@ service cloud.firestore {
     }
     match /clients/{id}   { allow read, write: if member(); }
     match /companies/{id} { allow read, write: if member(); }
+    // client files: photographers for shoot sessions, and quotes uploaded to a client
+    match /photographers/{id} { allow read, write: if member(); }
+    match /clientFiles/{id}   { allow read, write: if member(); }
     match /settings/{id}  { allow read: if member(); allow write: if isAdmin(); }
     match /users/{uid}    { allow read: if isAdmin() || (signedIn() && request.auth.uid == uid); allow write: if isAdmin(); }
 

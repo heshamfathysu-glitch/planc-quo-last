@@ -948,3 +948,67 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; 
   .sign-page .edit-col { order: 2; }
   .sig-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- clients: file, calendar, appointments, payments ---------- */
+.client-file { display: grid; gap: 16px; }
+.client-file .page-head { margin-bottom: 0; }
+.client-file .page-head a.sub { font-weight: 400; color: var(--muted); }
+.cf-sec { display: grid; gap: 14px; }
+.cf-sec h2, .agenda h2 { font-size: 17px; margin: 0; color: var(--heading, var(--ink)); }
+.cf-sec.grid > h2, .cf-sec .wide, .appt-form .wide { grid-column: 1 / -1; }
+.cf-sec .nowrap { flex-wrap: nowrap; }
+.cf-sec .nowrap .in { flex: 1; }
+.grow { flex: 1; min-width: 0; }
+.in.auto.grow { min-width: 220px; }
+label.f.inline { flex-direction: row; align-items: center; gap: 10px; }
+.num { font-family: var(--mono, ui-monospace, monospace); }
+.num.due { color: var(--danger); }
+.num.ok { color: var(--ok); }
+.empty.sm { padding: 16px 0; font-size: 14px; }
+.hint { font-size: 13px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); font-weight: 700; cursor: pointer; text-align: start; }
+.cf-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cf-kpis .kpi { display: grid; gap: 6px; padding: 16px 18px; }
+.cf-kpis .kpi b { font-size: 17px; color: var(--heading, var(--ink)); }
+.cf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cf-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cf-list li.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.cf-list li.done { opacity: 0.62; }
+.cf-list.appts li { align-items: flex-start; }
+.badge.t-meet { color: #a83f12; background: rgba(241, 90, 36, 0.14); }
+.badge.t-shoot { color: #fff; background: var(--navy, #05034d); }
+:root[data-theme="kit-dark"] .badge.t-meet { color: #ff9d6d; }
+:root[data-theme="kit-dark"] .badge.t-shoot { background: #2b3a8c; }
+.lq.picked { background: color-mix(in srgb, var(--pick, #16a34a) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--pick, #16a34a); color: var(--ink); }
+.photogs { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
+.pay-totals { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.pay-totals b { font-size: 17px; color: var(--ink); margin-inline-start: 6px; }
+.cf-cal, .agenda { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.agenda { margin-bottom: 16px; }
+.cf-appts { display: grid; gap: 12px; }
+.appt-form { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.cal { display: grid; gap: 8px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-head .lq.icon { width: 38px; font-size: 18px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+.cal-day { position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid transparent; border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+.cal-day.out { opacity: 0.38; }
+.cal-day:hover { border-color: var(--accent); }
+.cal-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 700; }
+.cal-day.sel { background: var(--accent); color: var(--accent-ink); }
+.cal-day .dots { position: absolute; bottom: 4px; display: flex; gap: 2px; }
+.cal-day .dots em, .cal-legend em { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.cal-legend { display: flex; gap: 14px; font-size: 12px; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+em.meet { background: var(--orange, #f15a24); }
+em.shoot { background: var(--navy, #05034d); }
+:root[data-theme="kit-dark"] em.shoot { background: #9fb2ff; }
+.cal-day.sel em { outline: 1px solid #fff; }
+@media (max-width: 820px) {
+  .cf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-cal, .agenda { grid-template-columns: minmax(0, 1fr); }
+  label.f.inline { flex-wrap: wrap; }
+  .cf-list.appts li .grow { flex: 1 1 100%; order: -1; }
+  .cf-list.appts li .badge { order: -2; }
+}
