@@ -1,5 +1,6 @@
 // Generic registry page (clients, companies): table, form, search, CSV import/export.
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 import { put, remove, useCollection } from "../lib/store.js";
 import { toCSV, parseCSV, download, toast, ConfirmButton } from "../ui.jsx";
@@ -43,7 +44,7 @@ export function DocButtons({ onPatch, current, keys, kinds = ["cr", "vat", "addr
   ));
 }
 
-export default function Registry({ col, title, fields, columns, extra, fromFile }) {
+export default function Registry({ col, title, fields, columns, extra, fromFile, link, top, actions }) {
   const { user } = useAuth();
   const [items] = useCollection(col);
   const [edit, setEdit] = useState(null);
@@ -89,10 +90,13 @@ export default function Registry({ col, title, fields, columns, extra, fromFile 
           <button className="lq sm" onClick={() => fileRef.current.click()}>استيراد</button>
           <button className="lq sm" onClick={() => { download(`${col}.csv`, toCSV(rows, fields)); toast("تم تصدير الملف"); }}>تصدير Excel</button>
           <button className="lq sm" onClick={() => download(`${col}-template.csv`, toCSV([], fields))}>نموذج الاستيراد</button>
+          {actions}
           <button className="lq primary sm" onClick={() => { setEdit({}); window.scrollTo({ top: 0, behavior: "smooth" }); }}>+ إضافة</button>
           <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files[0] && importCSV(e.target.files[0]).finally(() => (e.target.value = ""))} />
         </div>
       </div>
+
+      {top}
 
       {edit && (
         <form className="card grid g2" style={{ marginBottom: 16 }} onSubmit={saveItem}>
@@ -136,7 +140,7 @@ export default function Registry({ col, title, fields, columns, extra, fromFile 
                 <tr key={r.id}>
                   {columns.map((c, i) => <td key={c.key} className={[i === 0 && "lead", c.ltr && "ltr-cell", c.wide && "wide"].filter(Boolean).join(" ") || undefined} data-label={i ? c.label : undefined}>{c.render ? c.render(r) : r[c.key] || "—"}</td>)}
                   {extra && <td data-label={extra.label}>{extra.render(r)}</td>}
-                  <td className="end"><button className="lq sm" aria-label={`تعديل ${r.name}`} onClick={() => { setEdit(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}>تعديل</button></td>
+                  <td className="end">{link && <Link className="lq sm primary" to={link(r)} aria-label={`ملف ${r.name}`}>الملف</Link>} <button className="lq sm" aria-label={`تعديل ${r.name}`} onClick={() => { setEdit(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}>تعديل</button></td>
                 </tr>
               ))}
             </tbody>

@@ -30,6 +30,7 @@ const Ndas = page(() => import("./pages/Ndas.jsx"));
 const NdaEditor = page(() => import("./pages/NdaEditor.jsx"));
 const NdaSign = page(() => import("./pages/NdaSign.jsx"));
 const Clients = page(() => import("./pages/Clients.jsx"));
+const ClientFile = page(() => import("./pages/ClientFile.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
 const Admin = page(() => import("./pages/Admin.jsx"));
@@ -42,7 +43,8 @@ const TITLES = [
   ["/invoice/", "تعديل الفاتورة"],
   ["/ndas", "اتفاقيات عدم الإفصاح"],
   ["/nda/", "اتفاقية عدم إفصاح"],
-  ["/clients", "سجل العملاء"],
+  ["/clients", "العملاء"],
+  ["/client/", "ملف العميل"],
   ["/companies", "شركات التسويق والإنتاج"],
   ["/dashboard", "ملخص العروض"],
   ["/admin", "لوحة التحكم"],
@@ -195,6 +197,7 @@ function Gate() {
         <Route path="/ndas" element={<Ndas />} />
         <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />
+        <Route path="/client/:id" element={<ClientFile />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={isAdmin ? <Admin /> : <AdminLogin />} />
