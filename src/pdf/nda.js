@@ -3,7 +3,7 @@
 // the invoices. Body: agreement details, the two parties, the preamble, the
 // numbered clauses and the two signature boxes.
 import { Quote, ML, MR, HEADER_LINE, FOOTER_LINE, CONTENT_LIMIT } from "./engine.js";
-import { clauseLabel, fillClause, preamble, yearsText } from "../lib/nda.js";
+import { clauseLabel, fillClause, preamble, yearsText, clientIdRows, isPerson } from "../lib/nda.js";
 
 const CW = MR - ML;
 const GAP = 12;
@@ -48,8 +48,10 @@ class Nda extends Quote {
 
   partyLines(who) {
     const p = this.n[who] || {};
-    const rows = [["السجل التجاري", p.cr], ["يمثله", [p.rep, p.title].filter(Boolean).join(" - ")], ["العنوان", p.address]];
-    if (who === "client") rows.push(["البريد", p.email], ["الجوال", p.phone]);
+    // PLAN C: entity name, CR number and national address only
+    const rows = who === "planc"
+      ? [["السجل التجاري", p.cr], ["العنوان الوطني", p.address]]
+      : [...clientIdRows(p), [isPerson(p) ? "العنوان" : "العنوان الوطني", p.address], ["البريد", p.email], ["الجوال", p.phone]];
     return { label: who === "planc" ? "الطرف الأول" : "الطرف الثاني", name: p.name || "—", rows: rows.filter((r) => r[1]) };
   }
 
@@ -103,7 +105,10 @@ class Nda extends Quote {
     const x = right - 14;
     this.text(x, top + 22, who === "planc" ? "الطرف الأول" : "الطرف الثاني", 11, t.muted);
     this.fitText(x, top + 42, p.name || "—", 13, t.ink, w - 28, this.emph());
-    const rows = [["الاسم", s.name || p.rep], ["الصفة", s.title || p.title], ["التاريخ", s.date]];
+    const person = who === "client" && isPerson(p);
+    const rows = person
+      ? [["الاسم", s.name || p.name], ["التاريخ", s.date]]
+      : [["الاسم", s.name || (who === "client" ? p.rep : "")], ["الصفة", s.title || (who === "client" ? p.title : "")], ["التاريخ", s.date]];
     rows.forEach(([l, v], i) => {
       const y = top + 64 + i * 17;
       this.text(x, y, l, 10, t.muted);
