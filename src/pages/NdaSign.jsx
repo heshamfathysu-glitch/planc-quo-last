@@ -9,6 +9,7 @@ import Preview from "../pdf/Preview.jsx";
 import { LOGO } from "../theme.js";
 import { Toaster, Loading, Footer, toast } from "../ui.jsx";
 import SignaturePad from "./SignaturePad.jsx";
+import { isPerson } from "../lib/nda.js";
 
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 
@@ -23,7 +24,8 @@ export default function NdaSign() {
     document.title = "توقيع اتفاقية عدم الإفصاح | PLAN C";
     get("ndaShares", token).then((s) => {
       setSh(s || null);
-      if (s) setForm((f) => ({ ...f, name: s.doc?.client?.rep || "", title: s.doc?.client?.title || "" }));
+      const c = s?.doc?.client || {};
+      if (s) setForm((f) => ({ ...f, name: (isPerson(c) ? c.name : c.rep) || "", title: isPerson(c) ? "" : c.title || "" }));
     }, () => setSh(null));
   }, [token]);
 
@@ -105,7 +107,7 @@ export default function NdaSign() {
                 <span className="sub" style={{ fontSize: 13 }}>راجع الاتفاقية في المعاينة، ثم اكتب اسمك وصفتك ووقّع في المساحة أدناه.</span>
                 <div className="grid g2">
                   <label className="f">الاسم<input className="in" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-                  <label className="f">الصفة<input className="in" placeholder="مثل: المدير العام" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+                  {!isPerson(d.client) && <label className="f">الصفة<input className="in" placeholder="مثل: المدير العام" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>}
                 </div>
                 <SignaturePad value={form} allowUpload onChange={(s) => setForm({ ...form, ...s })} />
                 <label className="row" style={{ gap: 8, fontSize: 14 }}>

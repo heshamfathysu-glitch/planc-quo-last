@@ -54,6 +54,27 @@ export const DEFAULT_CLAUSES = [
   },
 ];
 
+// who the second party is: each kind shows its own identity fields
+export const CLIENT_KINDS = [
+  { id: "company", label: "منشأة (سجل تجاري)" },
+  { id: "resident", label: "فرد مقيم (إقامة)" },
+  { id: "citizen", label: "فرد سعودي (هوية وطنية)" },
+];
+export const isPerson = (client) => client?.kind === "resident" || client?.kind === "citizen";
+
+// the identity rows printed for the second party, by kind
+export function clientIdRows(c = {}) {
+  if (c.kind === "resident") return [["رقم الإقامة", c.iqama], ["الجنسية", c.nationality], ["تنتهي الإقامة", c.iqamaExpiry]];
+  if (c.kind === "citizen") return [["رقم الهوية الوطنية", c.nid]];
+  return [["السجل التجاري", c.cr], ["يمثله", [c.rep, c.title].filter(Boolean).join(" - ")]];
+}
+
+// the PLAN C national address as one line, from settings/seller
+export const nationalAddress = (s = {}) => [
+  s.building && `مبنى ${s.building}`, s.street, s.district, [s.city, s.postal].filter(Boolean).join(" "),
+  s.extra && `الرقم الإضافي ${s.extra}`,
+].filter(Boolean).join("، ");
+
 export const NDA_STATUSES = [
   { id: "draft", label: "مسودة", cls: "draft" },
   { id: "sent", label: "بانتظار توقيع العميل", cls: "sent" },
@@ -101,12 +122,12 @@ export function newNda(ndas, seller, user, from = {}) {
     city: s.city || "الرياض",
     years: 2,
     purpose: "دراسة وتنفيذ مشروع تسويقي وإبداعي بين الطرفين",
-    planc: {
-      name: s.name || "PLAN C", cr: s.cr || "",
-      address: [s.district, s.city].filter(Boolean).join("، "),
-      rep: user?.name || "", title: "",
+    // the first party shows only the entity name, CR number and national address
+    planc: { name: s.name || "PLAN C", cr: s.cr || "", address: nationalAddress(s) },
+    client: {
+      kind: "company", name: "", cr: "", rep: "", title: "", iqama: "", nationality: "", iqamaExpiry: "", nid: "",
+      address: "", email: "", phone: "",
     },
-    client: { name: "", cr: "", rep: "", title: "", address: "", email: "", phone: "" },
     clauses: DEFAULT_CLAUSES.map((c) => ({ id: uid(), ...c })),
     sign: { planc: blankSig(), client: blankSig() },
     shareId: "",
@@ -134,9 +155,12 @@ export const statusInfo = (s) => NDA_STATUSES.find((x) => x.id === s) || NDA_STA
 
 export function missingNda(nda) {
   const out = [];
-  if (!nda.client?.name) out.push("اسم الطرف الثاني");
-  if (!nda.client?.rep) out.push("اسم ممثل الطرف الثاني");
-  if (!nda.planc?.rep) out.push("اسم ممثل PLAN C");
+  const c = nda.client || {};
+  if (!c.name) out.push(isPerson(c) ? "اسم الطرف الثاني" : "اسم المنشأة (الطرف الثاني)");
+  if (c.kind === "resident" && !c.iqama) out.push("رقم الإقامة");
+  else if (c.kind === "citizen" && !c.nid) out.push("رقم الهوية الوطنية");
+  else if (!isPerson(c) && !c.rep) out.push("اسم ممثل الطرف الثاني");
+  if (!nda.planc?.cr) out.push("رقم السجل التجاري للطرف الأول");
   if (!(nda.clauses || []).some((c) => c.text?.trim())) out.push("بند واحد على الأقل");
   return out;
 }
