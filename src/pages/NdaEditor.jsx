@@ -8,7 +8,7 @@ import { get, put, remove, useSetting, useCollection } from "../lib/store.js";
 import { renderNda, downloadNda, shareNda } from "../pdf/render.js";
 import Preview from "../pdf/Preview.jsx";
 import {
-  DEFAULT_CLAUSES, clauseLabel, uid, statusOf, statusInfo, missingNda, signed, shareCopy, newToken, signLink,
+  DEFAULT_CLAUSES, CLIENT_KINDS, isPerson, nationalAddress, clauseLabel, uid, statusOf, statusInfo, missingNda, signed, shareCopy, newToken, signLink,
 } from "../lib/nda.js";
 import { toast, ConfirmButton, Loading } from "../ui.jsx";
 import NotFound from "./NotFound.jsx";
@@ -27,6 +27,7 @@ export default function NdaEditor() {
   const nav = useNavigate();
   const { user } = useAuth();
   const theme = useSetting("theme", null);
+  const seller = useSetting("seller", null);
   const [clients] = useCollection("clients");
   const [nda, setNda] = useState(undefined);
   const [pdf, setPdf] = useState({ blob: null, error: "" });
@@ -84,6 +85,8 @@ export default function NdaEditor() {
   const st = statusInfo(statusOf(nda));
   const gaps = missingNda(nda);
   const locked = signed(nda.sign?.client);
+  const client = { kind: "company", ...nda.client };
+  const person = isPerson(client);
 
   // keep the copy behind the signing link up to date (until the client signs)
   async function syncShare(n) {
@@ -130,7 +133,9 @@ export default function NdaEditor() {
   // drawn or uploaded: fill the name, title and date when they are empty
   function signAs(who, s) {
     const p = nda[who] || {}, old = nda.sign?.[who] || {};
-    setSig(who, s.img ? { ...s, name: old.name || p.rep, title: old.title || p.title, date: old.date || today() } : s, true);
+    const name = who === "planc" ? user?.name : isPerson(p) ? p.name : p.rep;
+    const title = who === "client" && !isPerson(p) ? p.title : "";
+    setSig(who, s.img ? { ...s, name: old.name || name || "", title: old.title || title || "", date: old.date || today() } : s, true);
   }
 
   async function makeLink() {
@@ -221,29 +226,48 @@ export default function NdaEditor() {
               <div className="grid g2">
                 <label className="f">اسم المنشأة<input className="in" value={nda.planc.name} onChange={(e) => setParty("planc", { name: e.target.value })} /></label>
                 <label className="f">السجل التجاري<input className="in" dir="ltr" value={nda.planc.cr || ""} onChange={(e) => setParty("planc", { cr: e.target.value })} /></label>
-                <label className="f">يمثلها<input className="in" value={nda.planc.rep || ""} onChange={(e) => setParty("planc", { rep: e.target.value })} /></label>
-                <label className="f">الصفة<input className="in" placeholder="مثل: المدير العام" value={nda.planc.title || ""} onChange={(e) => setParty("planc", { title: e.target.value })} /></label>
-                <label className="f" style={{ gridColumn: "1 / -1" }}>العنوان<input className="in" value={nda.planc.address || ""} onChange={(e) => setParty("planc", { address: e.target.value })} /></label>
+                <label className="f" style={{ gridColumn: "1 / -1" }}>العنوان الوطني<input className="in" value={nda.planc.address || ""} onChange={(e) => setParty("planc", { address: e.target.value })} /></label>
+              </div>
+              <div className="row">
+                <button type="button" className="lq sm" disabled={!seller} onClick={() => setParty("planc", { name: seller.name || "PLAN C", cr: seller.cr || "", address: nationalAddress(seller) })}>تحديث من لوحة التحكم</button>
+                <span className="sub" style={{ fontSize: 13 }}>من لوحة التحكم &gt; بيانات الفواتير.</span>
               </div>
             </div>
 
             <div className="card grid">
               <b>الطرف الثاني: العميل</b>
-              <div className="row" style={{ gap: 8 }}>
-                <span className="sub" style={{ fontSize: 13 }}>تعبئة من ملف PDF:</span>
-                <DocButtons kinds={["cr"]} current={nda.client} keys={["name", "cr"]} onPatch={(p) => setParty("client", p)} />
+              <div className="tabs" role="radiogroup" aria-label="نوع الطرف الثاني">
+                {CLIENT_KINDS.map((k) => (
+                  <button type="button" key={k.id} role="radio" aria-checked={client.kind === k.id} className={`tab${client.kind === k.id ? " on" : ""}`} onClick={() => setParty("client", { kind: k.id })}>{k.label}</button>
+                ))}
               </div>
+              {client.kind === "company" && (
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="sub" style={{ fontSize: 13 }}>تعبئة من ملف PDF:</span>
+                  <DocButtons kinds={["cr"]} current={client} keys={["name", "cr"]} onPatch={(p) => setParty("client", p)} />
+                </div>
+              )}
               <div className="grid g2">
-                <label className="f">الاسم كما في السجل التجاري
-                  <input className="in" list="nda-clients" value={nda.client.name} onChange={(e) => clientName(e.target.value)} />
+                <label className="f">{person ? "الاسم الكامل كما في " + (client.kind === "resident" ? "الإقامة" : "الهوية") : "اسم المنشأة كما في السجل التجاري"}
+                  <input className="in" list="nda-clients" value={client.name} onChange={(e) => clientName(e.target.value)} />
                   <datalist id="nda-clients">{(clients || []).map((c) => <option key={c.id} value={c.name} />)}</datalist>
                 </label>
-                <label className="f">السجل التجاري<input className="in" dir="ltr" value={nda.client.cr || ""} onChange={(e) => setParty("client", { cr: e.target.value })} /></label>
-                <label className="f">يمثله<input className="in" value={nda.client.rep || ""} onChange={(e) => setParty("client", { rep: e.target.value })} /></label>
-                <label className="f">الصفة<input className="in" value={nda.client.title || ""} onChange={(e) => setParty("client", { title: e.target.value })} /></label>
-                <label className="f">البريد الإلكتروني<input className="in" type="email" dir="ltr" value={nda.client.email || ""} onChange={(e) => setParty("client", { email: e.target.value })} /></label>
-                <label className="f">الجوال<input className="in" type="tel" dir="ltr" value={nda.client.phone || ""} onChange={(e) => setParty("client", { phone: e.target.value })} /></label>
-                <label className="f" style={{ gridColumn: "1 / -1" }}>العنوان<input className="in" value={nda.client.address || ""} onChange={(e) => setParty("client", { address: e.target.value })} /></label>
+                {client.kind === "company" && <>
+                  <label className="f">رقم السجل التجاري<input className="in" dir="ltr" value={client.cr || ""} onChange={(e) => setParty("client", { cr: e.target.value })} /></label>
+                  <label className="f">يمثلها<input className="in" value={client.rep || ""} onChange={(e) => setParty("client", { rep: e.target.value })} /></label>
+                  <label className="f">الصفة<input className="in" placeholder="مثل: المدير العام" value={client.title || ""} onChange={(e) => setParty("client", { title: e.target.value })} /></label>
+                </>}
+                {client.kind === "resident" && <>
+                  <label className="f">رقم الإقامة<input className="in" dir="ltr" inputMode="numeric" maxLength={10} value={client.iqama || ""} onChange={(e) => setParty("client", { iqama: e.target.value.replace(/\D/g, "") })} /></label>
+                  <label className="f">الجنسية<input className="in" value={client.nationality || ""} onChange={(e) => setParty("client", { nationality: e.target.value })} /></label>
+                  <label className="f">تاريخ انتهاء الإقامة (اختياري)<input className="in" type="date" dir="ltr" value={client.iqamaExpiry || ""} onChange={(e) => setParty("client", { iqamaExpiry: e.target.value })} /></label>
+                </>}
+                {client.kind === "citizen" && (
+                  <label className="f">رقم الهوية الوطنية<input className="in" dir="ltr" inputMode="numeric" maxLength={10} value={client.nid || ""} onChange={(e) => setParty("client", { nid: e.target.value.replace(/\D/g, "") })} /></label>
+                )}
+                <label className="f">البريد الإلكتروني<input className="in" type="email" dir="ltr" value={client.email || ""} onChange={(e) => setParty("client", { email: e.target.value })} /></label>
+                <label className="f">الجوال<input className="in" type="tel" dir="ltr" value={client.phone || ""} onChange={(e) => setParty("client", { phone: e.target.value })} /></label>
+                <label className="f" style={{ gridColumn: "1 / -1" }}>{person ? "العنوان" : "العنوان الوطني"}<input className="in" value={client.address || ""} onChange={(e) => setParty("client", { address: e.target.value })} /></label>
               </div>
             </div>
 
@@ -281,8 +305,8 @@ export default function NdaEditor() {
                     <div className="block" key={who} style={{ display: "grid", gap: 8 }}>
                       <b style={{ fontSize: 14 }}>{label}</b>
                       <div className="grid g2">
-                        <label className="f">الاسم<input className="in" value={s.name} placeholder={nda[who].rep} onChange={(e) => setSig(who, { name: e.target.value })} /></label>
-                        <label className="f">الصفة<input className="in" value={s.title} placeholder={nda[who].title} onChange={(e) => setSig(who, { title: e.target.value })} /></label>
+                        <label className="f">الاسم<input className="in" value={s.name} placeholder={who === "client" ? (person ? client.name : client.rep) : ""} onChange={(e) => setSig(who, { name: e.target.value })} /></label>
+                        {!(who === "client" && person) && <label className="f">الصفة<input className="in" value={s.title} placeholder={who === "client" ? client.title : "مثل: المدير العام"} onChange={(e) => setSig(who, { title: e.target.value })} /></label>}
                         <label className="f">التاريخ<input className="in" type="date" dir="ltr" value={s.date} onChange={(e) => setSig(who, { date: e.target.value })} /></label>
                       </div>
                       <SignaturePad value={s} disabled={locked} onChange={(v) => signAs(who, v)} />
