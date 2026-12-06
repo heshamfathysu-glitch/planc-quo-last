@@ -81,6 +81,21 @@ export async function downloadInvoice(inv, theme) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+// collection invoice (payment request) for one installment of an invoice
+export async function downloadCollection(inv, index, theme) {
+  const [{ buildCollection }, { collectionOf }, assets] = await Promise.all([import("./invoice.js"), import("../lib/invoice.js"), loadAssets()]);
+  const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Saudi date
+  const blob = buildCollection(inv, index, assets, theme, today).output("blob");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${collectionOf(inv, index).number} - ${inv.buyer?.name || ""}.pdf`.replace(/[\\/:*?"<>|]+/g, "-");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 // non-disclosure agreements use the same fonts, logo and theme as quotes
 export async function renderNda(nda, theme) {
   const [{ buildNda }, assets] = await Promise.all([import("./nda.js"), loadAssets()]);
