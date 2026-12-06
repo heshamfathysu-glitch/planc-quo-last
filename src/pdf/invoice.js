@@ -3,7 +3,7 @@
 // colours). Only the body below the header is invoice specific.
 import QRCode from "qrcode";
 import { Quote, ML, MR, HEADER_LINE, FOOTER_LINE, CONTENT_LIMIT } from "./engine.js";
-import { invoiceTotals, zatcaQR, typeOf, money2, addressLines } from "../lib/invoice.js";
+import { invoiceTotals, zatcaQR, typeOf, money2, addressLines, paymentSummary, collectionOf } from "../lib/invoice.js";
 
 const CW = MR - ML;
 const GAP = 12; // between the two party boxes
@@ -19,35 +19,43 @@ const COLS = {
 };
 
 class Invoice extends Quote {
-  constructor(inv, assets, theme) {
+  // collect: a collection invoice (payment request) for one installment,
+  // from collectionOf(), plus the request date
+  constructor(inv, assets, theme, collect = null) {
     super({ client: inv.buyer?.name || "" }, assets, { services: {} }, theme);
     this.inv = inv;
     this.type = inv.type || "standard";
     this.tot = invoiceTotals(inv);
-    this.c.setDocumentProperties({ title: `${typeOf(this.type).label} ${inv.number || ""}`, author: "PLAN C" });
+    this.pay = paymentSummary(inv, this.tot);
+    this.collect = collect;
+    this.c.setDocumentProperties({ title: `${this.title()} ${this.docNumber()}`, author: "PLAN C" });
   }
+  title() { return this.collect ? "فاتورة تحصيل" : typeOf(this.type).label; }
+  docNumber() { return this.collect ? this.collect.number : this.inv.number || ""; }
 
   frame(n, total) {
     const c = this.c, t = this.t, inv = this.inv;
     this.rect(0, 0, c.internal.pageSize.getWidth(), 8, t.bar, false);
     if (this.logo) c.addImage(this.logo, "PNG", ML, 28.34, 140, 65.325138, "logo", "FAST");
-    this.fitText(MR, 53.05, typeOf(this.type).label, 21, t.ink, MR - 198, this.emph());
+    this.fitText(MR, 53.05, this.title(), 21, t.ink, MR - 198, this.emph());
     this.fitText(MR, 83.7, inv.subject || inv.buyer?.name || "", 14, t.muted, MR - 198);
     this.rule(HEADER_LINE, ML, MR, 0.7);
     this.rule(FOOTER_LINE, ML, MR, 0.7);
     c.setFont("helvetica", "normal");
     c.setFontSize(8);
     c.setTextColor(...t.footer);
-    const right = `${inv.number || ""} | ${n} / ${total}`;
+    const right = `${this.docNumber()} | ${n} / ${total}`;
     c.text("PLAN C / CREATIVE SOLUTIONS", ML, 824, { baseline: "alphabetic" });
     c.text(right, MR - c.getTextWidth(right), 824, { baseline: "alphabetic" });
   }
 
   // invoice number, issue date and time, supply date
   meta(top) {
-    const t = this.t, inv = this.inv, w = CW / 4;
-    [["رقم الفاتورة", inv.number], ["تاريخ الإصدار", inv.issueDate], ["وقت الإصدار", inv.issueTime], ["تاريخ التوريد", inv.supplyDate]]
-      .forEach(([label, value], i) => {
+    const t = this.t, inv = this.inv, w = CW / 4, k = this.collect;
+    const cells = k
+      ? [["رقم فاتورة التحصيل", k.number], ["تاريخ الطلب", k.date], ["الدفعة", k.label], ["تاريخ الاستحقاق", k.due]]
+      : [["رقم الفاتورة", inv.number], ["تاريخ الإصدار", inv.issueDate], ["وقت الإصدار", inv.issueTime], ["تاريخ التوريد", inv.supplyDate]];
+    cells.forEach(([label, value], i) => {
         const x = MR - i * w;
         this.text(x, top + 14, label, 10, t.muted);
         this.fitText(x, top + 33, value || "—", 13, t.ink, w - 10);
@@ -158,22 +166,32 @@ class Invoice extends Quote {
     return top + lay.h;
   }
 
+  // rows above the green box, the box (label and amount), rows below it
   totalsRows() {
-    const T = this.tot, r = T.rate;
+    const T = this.tot, r = T.rate, P = this.pay, k = this.collect;
     const rows = [];
-    if (this.type === "plain") {
-      rows.push(["إجمالي الخدمات", T.subtotal], ["الخصم", T.discount]);
-      return { rows, label: "الإجمالي المستحق" };
+    const due = this.type === "plain" ? "الإجمالي المستحق" : "الإجمالي المستحق شامل الضريبة";
+    if (this.type === "plain") rows.push(["إجمالي الخدمات", T.subtotal], ["الخصم", T.discount]);
+    else {
+      if (T.discount) rows.push(["الإجمالي قبل الخصم", T.subtotal], ["الخصم", T.discount]);
+      rows.push(["المبلغ الخاضع للضريبة", T.taxable], [`ضريبة القيمة المضافة (${r}%)`, T.vat]);
     }
-    if (T.discount) rows.push([this.type === "simplified" ? "الإجمالي قبل الخصم" : "الإجمالي قبل الخصم", T.subtotal], ["الخصم", T.discount]);
-    rows.push(["المبلغ الخاضع للضريبة", T.taxable], [`ضريبة القيمة المضافة (${r}%)`, T.vat]);
-    return { rows, label: "الإجمالي شامل الضريبة" };
+    if (k) {
+      rows.push([due, k.total], ["المدفوع سابقا", k.paidBefore]);
+      return { rows, label: "مبلغ هذه الدفعة", amount: k.amount, after: [["المتبقي بعد هذه الدفعة", k.remainingAfter, true]] };
+    }
+    // paid and remaining only once something has been paid
+    const after = P.paid > 0 ? [["المدفوع", P.paid], ["المتبقي", P.remaining, true]] : [];
+    return { rows, label: due, amount: T.total, after };
   }
-  totalsHeight() { return this.totalsRows().rows.length * 27 + 12 + 42; }
+  totalsHeight() {
+    const { rows, after } = this.totalsRows();
+    return rows.length * 27 + 12 + 42 + (after.length ? 4 + after.length * 27 : 0);
+  }
 
   totals(top) {
-    const t = this.t, T = this.tot;
-    const { rows, label } = this.totalsRows();
+    const t = this.t;
+    const { rows, label, amount, after } = this.totalsRows();
     const w = 262, x0 = MR - w;
     let y = top;
     for (const [l, v] of rows) {
@@ -184,12 +202,22 @@ class Invoice extends Quote {
     }
     y += 12;
     this.rect(x0, y, w, 42, t.totalBg, false);
-    this.text(MR - 12, y + 26, label, 12.5, t.ink, "right", this.emph());
-    this.text(x0 + 12, y + 27, `${money2(T.total)} SAR`, 15, t.accent, "left", this.emph());
-    const end = y + 42;
+    const sum = `${money2(amount)} SAR`;
+    this.text(x0 + 12, y + 27, sum, 15, t.accent, "left", this.emph());
+    this.fitText(MR - 12, y + 26, label, 12.5, t.ink, w - 36 - this.width(sum, 15), this.emph());
+    y += 42;
+    if (after.length) y += 4;
+    for (const [l, v, strong] of after) {
+      this.text(MR - 8, y + 18, l, 11.5, t.ink, "right", strong ? this.emph() : undefined);
+      this.text(x0 + 10, y + 18, money2(v), 11.5, strong ? t.accent : t.ink, "left", strong ? this.emph() : undefined);
+      y += 27;
+      this.rule(y, x0, MR, 0.4);
+    }
+    let end = y;
 
-    // left: the ZATCA QR code, or the transfer details on a plain invoice
-    if (this.type !== "plain") {
+    // left: the ZATCA QR code, or the transfer details on a plain invoice and
+    // on a collection invoice (a payment request carries no QR)
+    if (this.type !== "plain" && !this.collect) {
       const size = 96;
       this.qr(ML, top + 2, size);
       const x = ML + size + 14 + 120;
@@ -207,6 +235,11 @@ class Invoice extends Quote {
           this.text(right - 12, yy, l, 9.5, t.muted);
           this.fitText(right - 20 - this.width(l, 9.5), yy, v, 10, t.ink, bw - 40 - this.width(l, 9.5));
         });
+      }
+      if (this.collect) {
+        const yy = top + (lines.length ? 30 + lines.length * 18 + 20 : 14);
+        this.text(ML + 230 - 12, yy, "طلب سداد، وليست فاتورة ضريبية.", 9.5, t.muted);
+        end = Math.max(end, yy + 6);
       }
     }
     return end;
@@ -244,9 +277,9 @@ class Invoice extends Quote {
       x -= this.width(v, 11) + 26;
     };
     pair("الطريقة", inv.payMethod);
-    pair("تاريخ الاستحقاق", inv.dueDate);
+    pair("تاريخ الاستحقاق", this.collect ? this.collect.due : inv.dueDate);
     let end = base + 14;
-    if (this.type !== "plain" && /تحويل/.test(inv.payMethod || "") && s.iban) {
+    if (this.type !== "plain" && !this.collect && /تحويل/.test(inv.payMethod || "") && s.iban) {
       const line = [s.bank, s.iban, s.holder ? `المستفيد: ${s.holder}` : ""].filter(Boolean).join("   ·   ");
       this.fitText(MR - 70, base + 20, line, 9.5, t.muted, CW - 70);
       end = base + 28;
@@ -318,4 +351,11 @@ const fmtQty = (n) => String(Math.round(Number(n) * 100) / 100);
 // Returns the jsPDF document. assets: { fontRegular, fontBold?, logo }.
 export function buildInvoice(inv, assets, theme) {
   return new Invoice(inv, assets, theme).build();
+}
+
+// collection invoice for installment `index`; date = request date (YYYY-MM-DD)
+export function buildCollection(inv, index, assets, theme, date) {
+  const k = collectionOf(inv, index);
+  if (!k) throw new Error("الدفعة غير موجودة");
+  return new Invoice(inv, assets, theme, { ...k, date: date || "" }).build();
 }

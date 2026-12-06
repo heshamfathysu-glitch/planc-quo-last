@@ -167,3 +167,57 @@ export const addressLines = (p = {}) => [
   [p.building, p.street, p.district].filter(Boolean).join("، "),
   [p.city, p.postal].filter(Boolean).join("، ") + (p.city || p.postal ? "، المملكة العربية السعودية" : ""),
 ].filter(Boolean);
+
+// ---- Payments: what the client has paid and what is left.
+// Either a schedule of installments (each marked paid or not), or, with no
+// schedule, one paid amount typed by hand (inv.paid).
+export const newInstallment = (label = "", amount = 0, due = "") => ({
+  id: Math.random().toString(36).slice(2, 10), label, amount, due, paid: false, paidDate: "",
+});
+
+export function paymentSummary(inv, totals = invoiceTotals(inv)) {
+  const total = totals.total;
+  const inst = Array.isArray(inv.installments) ? inv.installments : [];
+  const scheduled = r2(inst.reduce((s, x) => s + (Number(x.amount) || 0), 0));
+  const paid = inst.length
+    ? r2(inst.filter((x) => x.paid).reduce((s, x) => s + (Number(x.amount) || 0), 0))
+    : r2(Math.max(0, Number(inv.paid) || 0));
+  const remaining = r2(Math.max(0, total - paid));
+  return {
+    total, paid, remaining,
+    over: r2(Math.max(0, paid - total)),
+    full: total > 0 && paid >= total,
+    scheduled,
+    scheduleGap: inst.length ? r2(total - scheduled) : 0,
+  };
+}
+
+// split the total into n installments; the last one takes the rounding cents
+export function splitInstallments(total, shares, labels = []) {
+  const sum = shares.reduce((a, b) => a + b, 0);
+  let left = r2(total);
+  return shares.map((s, i) => {
+    const amount = i === shares.length - 1 ? left : r2((total * s) / sum);
+    left = r2(left - amount);
+    return newInstallment(labels[i] || `الدفعة ${ORDINALS[i] || i + 1}`, amount);
+  });
+}
+const ORDINALS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة"];
+
+// a collection invoice (payment request) for one installment
+export function collectionOf(inv, index, totals = invoiceTotals(inv)) {
+  const inst = (inv.installments || [])[index];
+  if (!inst) return null;
+  const amount = r2(Number(inst.amount) || 0);
+  const before = r2((inv.installments || []).reduce((s, x, i) => s + (i !== index && x.paid ? Number(x.amount) || 0 : 0), 0));
+  return {
+    index,
+    number: `${inv.number || "INV"}-${index + 1}`,
+    label: inst.label || `الدفعة ${index + 1}`,
+    due: inst.due || "",
+    total: totals.total,
+    paidBefore: before,
+    amount,
+    remainingAfter: r2(Math.max(0, totals.total - before - amount)),
+  };
+}

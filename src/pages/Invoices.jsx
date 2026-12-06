@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 import { put, list, getSetting, useCollection } from "../lib/store.js";
-import { INVOICE_TYPES, typeOf, invoiceStatusLabel, newInvoice, invoiceTotals, money2 } from "../lib/invoice.js";
+import { INVOICE_TYPES, typeOf, invoiceStatusLabel, newInvoice, invoiceTotals, paymentSummary, money2 } from "../lib/invoice.js";
 import { toCSV, download, toast } from "../ui.jsx";
 
 export async function createInvoice(type, user, from) {
@@ -38,12 +38,12 @@ export default function Invoices() {
   }
 
   const exportCSV = () => (toast("تم تصدير الملف"), download("invoices.csv", toCSV(rows.map((i) => {
-    const T = invoiceTotals(i);
-    return { no: i.number, type: typeOf(i.type).label, buyer: i.buyer?.name, date: i.issueDate, taxable: T.taxable, vat: T.vat, total: T.total, status: invoiceStatusLabel(i.status) };
+    const T = invoiceTotals(i), P = paymentSummary(i, T);
+    return { no: i.number, type: typeOf(i.type).label, buyer: i.buyer?.name, date: i.issueDate, taxable: T.taxable, vat: T.vat, total: T.total, paid: P.paid, remaining: P.remaining, status: invoiceStatusLabel(i.status) };
   }), [
     { key: "no", label: "رقم الفاتورة" }, { key: "type", label: "النوع" }, { key: "buyer", label: "العميل" },
     { key: "date", label: "تاريخ الإصدار" }, { key: "taxable", label: "الخاضع للضريبة" }, { key: "vat", label: "الضريبة" },
-    { key: "total", label: "الإجمالي" }, { key: "status", label: "الحالة" },
+    { key: "total", label: "الإجمالي" }, { key: "paid", label: "المدفوع" }, { key: "remaining", label: "المتبقي" }, { key: "status", label: "الحالة" },
   ])));
 
   return (
@@ -77,7 +77,7 @@ export default function Invoices() {
       <div className="card tablewrap">
         {!rows.length ? <div className="empty">{items === null ? "جار التحميل..." : archived ? "لا توجد فواتير في الأرشيف" : "لا توجد فواتير بعد. اختر نوع الفاتورة بالأعلى لإنشاء أول فاتورة."}</div> : (
           <table className="t cards">
-            <thead><tr><th>رقم الفاتورة</th><th>النوع</th><th>العميل</th><th>تاريخ الإصدار</th><th>الضريبة</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+            <thead><tr><th>رقم الفاتورة</th><th>النوع</th><th>العميل</th><th>تاريخ الإصدار</th><th>الضريبة</th><th>الإجمالي</th><th>المتبقي</th><th>الحالة</th></tr></thead>
             <tbody>
               {rows.map((i) => {
                 const T = invoiceTotals(i);
@@ -89,6 +89,7 @@ export default function Invoices() {
                     <td className="sub" data-label="الإصدار">{i.issueDate}</td>
                     <td className="sub" data-label="الضريبة">{money2(T.vat)}</td>
                     <td data-label="الإجمالي">{money2(T.total)} ر.س</td>
+                    <td className="sub" data-label="المتبقي">{money2(paymentSummary(i, T).remaining)}</td>
                     <td className="end"><span className={`badge st-${STATUS_CLASS[i.status] || "draft"}`}>{invoiceStatusLabel(i.status)}</span></td>
                   </tr>
                 );
