@@ -3,7 +3,9 @@
 //   cr      commercial registration certificate (Ministry of Commerce)
 //   vat     VAT registration certificate (ZATCA)
 //   address national address proof (SPL)
-// Free forever: no server, no paid service. Scanned images are not read.
+// Free forever: no server, no paid service. Scanned images are not read here;
+// for tax invoices the form offers to read them with Claude instead (see
+// INVOICE_PROMPT and src/lib/claude.js).
 import { pdfjs, pageText } from "./pdfjs.js";
 
 // pdf.js text items -> lines, top to bottom
@@ -151,4 +153,131 @@ export async function readDocFile(file, kind) {
 export const FIELD_LABELS = {
   name: "الاسم", cr: "السجل التجاري", vat: "الرقم الضريبي", building: "رقم المبنى", street: "الشارع",
   district: "الحي", city: "المدينة", postal: "الرمز البريدي", secondary: "الرقم الفرعي",
+  phone: "الجوال", email: "البريد",
 };
+
+// ---- tax invoice: { seller: {...}, buyer: {...} } ----
+// Saudi tax invoices name both parties. The reader splits the text at the
+// buyer / seller headings and reads each part on its own; the person picks
+// which side is the client. Side-by-side layouts may mix the two, so the
+// form always asks for a check before saving.
+export const INVOICE_FIELDS = ["name", "vat", "cr", "building", "street", "district", "city", "postal", "secondary", "phone", "email"];
+const BUYER_HEAD = /(بيانات\s*)?(المشتري|العميل|المستفيد|فاتورة\s*(إلى|الى))|\b(Buyer|Customer|Bill(ed)?\s*To|Sold\s*To|Client)\b/i;
+const SELLER_HEAD = /(بيانات\s*)?(البائع|المورد|مقدم\s*الخدمة)|\b(Seller|Supplier|Vendor)\b/i;
+const TABLE_HEAD = /(الوصف|البيان|الكمية|سعر\s*الوحدة)|\b(Description|Qty|Quantity|Unit\s*Price)\b/i;
+const VAT_RE = /3\d{13}3/;
+const vatIn = (s) => (joinBoxes(s).replace(/(\d)[\s-]+(?=\d)/g, "$1").match(VAT_RE) || [""])[0];
+
+// value after a label given as a regular expression, same line or the next
+function afterRe(lines, re) {
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(re);
+    if (!m) continue;
+    const v = lines[i].slice(m.index + m[0].length).replace(/^[\s:：.\-/]+/, "").trim();
+    if (v) return v;
+    if (lines[i + 1]) return lines[i + 1].trim();
+  }
+  return "";
+}
+
+function partyFields(lines, head) {
+  const out = {};
+  const block = lines.join("\n");
+  const vat = vatIn(afterRe(lines, /(الرقم\s*الضريبي|رقم\s*التسجيل\s*الضريبي|رقم\s*تسجيل\s*ضريبة\s*القيمة\s*المضافة|VAT\s*(Registration\s*)?(No\.?|Number)?|Tax\s*(Registration\s*)?(No\.?|Number)|TRN)/i)) || vatIn(block);
+  if (vat) out.vat = vat;
+  const crText = joinBoxes(afterRe(lines, /(السجل\s*التجاري|رقم\s*السجل|الرقم\s*الوطني\s*الموحد|الرقم\s*الموحد|\bC\.?\s?R\.?(\s*No\.?)?(?=[\s:]|$)|Commercial\s*Reg\w*(\s*No\.?)?)/i)).replace(/\s/g, "");
+  const cr = (crText.match(/\d{10}/) || [""])[0];
+  if (cr && !vat.includes(cr)) out.cr = cr;
+
+  let name = after(lines, ["اسم المنشأة", "اسم الشركة", "اسم المشتري", "اسم العميل", "اسم البائع", "اسم المورد", "الاسم", "Company Name", "Customer Name", "Buyer Name", "Seller Name", "Name"]);
+  if (!name && head) {
+    // "المشتري: شركة ..." or the first plain line under the heading
+    const m = lines[0].match(head);
+    const rest = m ? lines[0].slice(m.index + m[0].length).replace(/^[\s:：.\-/]+/, "").trim() : "";
+    name = rest || lines.slice(1, 4).find((l) => /\p{L}{2}/u.test(l) && !/\d{3}/.test(l) && !/[:：]/.test(l)) || "";
+  }
+  if (name && !/^\d+$/.test(name) && !VAT_RE.test(name.replace(/\s/g, ""))) out.name = clean(name.replace(/\s*(الرقم الضريبي|VAT).*$/i, ""));
+
+  const addr = parseAddress(lines);
+  for (const k of ["building", "street", "district", "city", "postal", "secondary"]) if (addr[k]) out[k] = addr[k];
+  const phone = (block.replace(/[\s-]/g, "").match(/(\+?966|0)5\d{8}/) || [""])[0];
+  if (phone) out.phone = phone;
+  const email = (block.match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [""])[0];
+  if (email) out.email = email;
+  return out;
+}
+
+export function parseInvoice(rawLines) {
+  const lines = prep(rawLines);
+  const end = (from) => {
+    const t = lines.findIndex((l, i) => i > from && TABLE_HEAD.test(l));
+    return t < 0 ? lines.length : t;
+  };
+  const b = lines.findIndex((l) => BUYER_HEAD.test(l) && !SELLER_HEAD.test(l));
+  const s = lines.findIndex((l) => SELLER_HEAD.test(l) && !BUYER_HEAD.test(l));
+  let seller = [], buyer = [];
+  if (b >= 0 && s >= 0) {
+    if (s < b) { seller = lines.slice(s, b); buyer = lines.slice(b, end(b)); }
+    else { buyer = lines.slice(b, s); seller = lines.slice(s, end(s)); }
+  } else if (b >= 0) {
+    seller = lines.slice(0, b); buyer = lines.slice(b, end(b));
+  } else if (s >= 0) {
+    seller = lines.slice(s, end(s));
+  }
+  const out = {
+    seller: seller.length ? partyFields(seller, SELLER_HEAD) : {},
+    buyer: buyer.length ? partyFields(buyer, BUYER_HEAD) : {},
+  };
+  // no headings, or one side lost its VAT number to a two-column layout:
+  // the first VAT number printed is the seller's, the next one the buyer's
+  const all = [...new Set((joinBoxes(lines.join("\n")).replace(/(\d)[\s-]+(?=\d)/g, "$1").match(/3\d{13}3/g) || []))];
+  if (!out.seller.vat && all[0] && all[0] !== out.buyer.vat) out.seller.vat = all[0];
+  if (!out.buyer.vat) { const v = all.find((x) => x !== out.seller.vat); if (v) out.buyer.vat = v; }
+  return out;
+}
+
+const hasAny = (p) => Object.values(p || {}).some(Boolean);
+
+// reads a tax invoice PDF in the browser. Returns null when the file is an
+// image or a scan, so the caller can offer the Claude route instead.
+export async function readInvoiceFile(file) {
+  const isPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
+  if (!isPdf) return null;
+  let lines;
+  try {
+    lines = await pdfText(file);
+  } catch (e) {
+    if (/password/i.test(e?.name || e?.message || "")) throw new Error("الملف محمي بكلمة مرور. افتحه واحفظه بدون حماية ثم أعد المحاولة.");
+    throw new Error("تعذر فتح الملف. تأكد أنه ملف PDF سليم.");
+  }
+  if (!lines.length) return null;
+  const found = parseInvoice(lines);
+  return hasAny(found.seller) || hasAny(found.buyer) ? found : null;
+}
+
+// the message sent to Claude with the invoice image attached
+export const INVOICE_PROMPT = `أرفقت لك فاتورة ضريبية سعودية. استخرج بيانات الطرفين (البائع والمشتري) كما هي مكتوبة في الفاتورة، ولا تخمن أي قيمة.
+أعد الرد ككتلة JSON واحدة فقط بهذا الشكل، بالأرقام الإنجليزية، واترك أي حقل غير موجود فارغا "":
+{"seller":{"name":"","vat":"","cr":"","building":"","street":"","district":"","city":"","postal":"","secondary":"","phone":"","email":""},"buyer":{"name":"","vat":"","cr":"","building":"","street":"","district":"","city":"","postal":"","secondary":"","phone":"","email":""}}
+name = الاسم كما في الفاتورة، vat = الرقم الضريبي (15 رقما)، cr = السجل التجاري أو الرقم الوطني الموحد (10 أرقام)، building = رقم المبنى، postal = الرمز البريدي، secondary = الرقم الفرعي.`;
+
+// Claude's reply (pasted by the person) -> { seller, buyer }
+export function parseClaudeReply(text) {
+  const s = String(text || "");
+  const a = s.indexOf("{"), z = s.lastIndexOf("}");
+  if (a < 0 || z <= a) throw new Error("لم نجد البيانات في الرد. انسخ رد Claude كاملا ثم الصقه هنا.");
+  let obj;
+  try { obj = JSON.parse(s.slice(a, z + 1)); } catch { throw new Error("الرد غير مكتمل. انسخ رد Claude كاملا ثم الصقه هنا."); }
+  const pick = (p) => {
+    const o = {};
+    for (const k of INVOICE_FIELDS) {
+      let v = clean(norm(p?.[k] ?? ""));
+      if (["vat", "cr", "building", "postal", "secondary"].includes(k)) v = v.replace(/\s/g, "");
+      if (v) o[k] = v;
+    }
+    return o;
+  };
+  const out = obj.seller || obj.buyer ? { seller: pick(obj.seller), buyer: pick(obj.buyer) } : { seller: {}, buyer: pick(obj) };
+  if (!hasAny(out.seller) && !hasAny(out.buyer)) throw new Error("الرد لا يحتوي بيانات. تأكد أنك أرفقت صورة الفاتورة في Claude.");
+  return out;
+}

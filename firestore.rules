@@ -35,6 +35,8 @@ service cloud.firestore {
     }
     match /clients/{id}   { allow read, write: if member(); }
     match /companies/{id} { allow read, write: if member(); }
+    // المستشار المالي: Claude replies the team chose to keep
+    match /advisorNotes/{id} { allow read, write: if member(); }
     match /settings/{id}  { allow read: if member(); allow write: if isAdmin(); }
     match /users/{uid}    { allow read: if isAdmin() || (signedIn() && request.auth.uid == uid); allow write: if isAdmin(); }
 

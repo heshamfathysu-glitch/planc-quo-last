@@ -4,6 +4,7 @@ import { useAuth } from "../auth.jsx";
 import { put, remove, useCollection } from "../lib/store.js";
 import { toCSV, parseCSV, download, toast, ConfirmButton } from "../ui.jsx";
 import { readDocFile, FIELD_LABELS, DOC_KINDS } from "../lib/docExtract.js";
+import InvoiceReader from "./InvoiceReader.jsx";
 
 // fills the form from one client document (CR, VAT certificate or national
 // address PDF); the person checks the fields before saving. Empty fields
@@ -18,8 +19,9 @@ export async function fillFromFile(file, kind, current, keys) {
   return patch;
 }
 
-// three buttons, one hidden file input per document type
-export function DocButtons({ onPatch, current, keys, kinds = ["cr", "vat", "address"] }) {
+// one button per document type (one hidden file input each), plus the tax
+// invoice reader, which opens its own dialog
+export function DocButtons({ onPatch, current, keys, kinds = ["cr", "vat", "address", "invoice"] }) {
   const refs = { cr: useRef(null), vat: useRef(null), address: useRef(null) };
   const [busy, setBusy] = useState("");
   async function pick(kind, file) {
@@ -33,7 +35,9 @@ export function DocButtons({ onPatch, current, keys, kinds = ["cr", "vat", "addr
       setBusy("");
     }
   }
-  return kinds.map((kind) => (
+  return kinds.map((kind) => kind === "invoice" ? (
+    <InvoiceReader key={kind} current={current || {}} keys={keys} onPatch={onPatch} />
+  ) : (
     <span key={kind} style={{ display: "contents" }}>
       <button type="button" className="lq sm" disabled={!!busy} onClick={() => refs[kind].current.click()}>
         {busy === kind ? "جار القراءة..." : `${DOC_KINDS[kind].label} (PDF)`}
@@ -101,7 +105,7 @@ export default function Registry({ col, title, fields, columns, extra, fromFile 
             <div className="row" style={{ gridColumn: "1 / -1" }}>
               <span className="sub" style={{ fontSize: 13 }}>تعبئة من:</span>
               <DocButtons current={edit} keys={fields.map((f) => f.key)} onPatch={(patch) => setEdit((e) => ({ ...e, ...patch }))} />
-              <span className="sub" style={{ fontSize: 13 }}>يُقرأ الملف داخل المتصفح ولا يُرفع لأي جهة.</span>
+              <span className="sub" style={{ fontSize: 13 }}>ملفات PDF تُقرأ داخل المتصفح ولا تُرفع لأي جهة.</span>
             </div>
           )}
           {fields.map((f) => (

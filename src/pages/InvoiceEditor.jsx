@@ -155,7 +155,7 @@ export default function InvoiceEditor() {
               <b>{inv.type === "simplified" ? "العميل (اختياري)" : "المشتري"}</b>
             </div>
             <div className="row" style={{ gap: 8 }}>
-              <span className="sub" style={{ fontSize: 13 }}>تعبئة من ملف PDF:</span>
+              <span className="sub" style={{ fontSize: 13 }}>تعبئة من ملف:</span>
               <DocButtons current={inv.buyer} keys={["name", "vat", "cr", "building", "street", "district", "city", "postal"]} onPatch={setBuyer} />
             </div>
             <div className="grid g2">

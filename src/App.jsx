@@ -30,6 +30,7 @@ const Ndas = page(() => import("./pages/Ndas.jsx"));
 const NdaEditor = page(() => import("./pages/NdaEditor.jsx"));
 const NdaSign = page(() => import("./pages/NdaSign.jsx"));
 const Clients = page(() => import("./pages/Clients.jsx"));
+const Advisor = page(() => import("./pages/Advisor.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
 const Admin = page(() => import("./pages/Admin.jsx"));
@@ -44,6 +45,7 @@ const TITLES = [
   ["/nda/", "اتفاقية عدم إفصاح"],
   ["/clients", "سجل العملاء"],
   ["/companies", "شركات التسويق والإنتاج"],
+  ["/advisor", "المستشار المالي"],
   ["/dashboard", "ملخص العروض"],
   ["/admin", "لوحة التحكم"],
 ];
@@ -93,7 +95,7 @@ function BottomNav({ user, logout }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
-  const inMore = ["/invoices", "/invoice/", "/ndas", "/nda/", "/companies", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
+  const inMore = ["/invoices", "/invoice/", "/ndas", "/nda/", "/companies", "/advisor", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
   return (
     <>
       <nav className="bottomnav" aria-label="التنقل الرئيسي">
@@ -114,6 +116,7 @@ function BottomNav({ user, logout }) {
             <NavLink to="/invoices" onClick={close}>الفواتير</NavLink>
             <NavLink to="/ndas" onClick={close}>اتفاقيات NDA</NavLink>
             <NavLink to="/companies" onClick={close}>شركات التسويق والإنتاج</NavLink>
+            <NavLink to="/advisor" onClick={close}>المستشار المالي</NavLink>
             <NavLink to="/dashboard" onClick={close}>الملخص</NavLink>
             <NavLink to="/admin" onClick={close}>لوحة التحكم</NavLink>
             <button className="item danger" onClick={logout}>تسجيل الخروج</button>
@@ -140,6 +143,7 @@ function Shell({ children }) {
           <NavLink to="/ndas">اتفاقيات NDA</NavLink>
           <NavLink to="/clients">العملاء</NavLink>
           <NavLink to="/companies">شركات التسويق والإنتاج</NavLink>
+          <NavLink to="/advisor">المستشار المالي</NavLink>
           <NavLink to="/dashboard">الملخص</NavLink>
           <NavLink to="/admin">لوحة التحكم</NavLink>
         </nav>
@@ -196,6 +200,7 @@ function Gate() {
         <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/companies" element={<Companies />} />
+        <Route path="/advisor" element={<Advisor />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={isAdmin ? <Admin /> : <AdminLogin />} />
         <Route path="*" element={<NotFound />} />
