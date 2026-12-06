@@ -948,3 +948,29 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; 
   .sign-page .edit-col { order: 2; }
   .sig-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* dialog: tax invoice reader */
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(10, 10, 30, 0.45); z-index: 60; }
+.dialog.card {
+  position: fixed; z-index: 61; inset-inline: 16px; top: 50%; transform: translateY(-50%);
+  max-width: 760px; margin-inline: auto; max-height: calc(100dvh - 32px); overflow: auto;
+  display: grid; gap: 14px;
+  background: linear-gradient(var(--surface), var(--surface)), var(--bg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+.dialog .steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 12px; }
+.dialog .steps li { display: grid; gap: 8px; }
+.dialog .steps li > div { display: flex; }
+.dialog .party { display: grid; gap: 8px; align-content: start; border: 1px solid var(--line); padding: 12px; }
+.dialog .party dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
+.dialog .party dl > div { display: flex; gap: 8px; }
+.dialog .party dt { color: var(--muted); min-width: 92px; }
+.dialog .party dd { margin: 0; }
+
+/* financial advisor */
+.advisor .role-intro { display: grid; gap: 6px; }
+.advisor .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.advisor .data-picks { display: flex; flex-wrap: wrap; gap: 14px; }
+.advisor .data-picks label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.advisor .note { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.advisor .note .answer { white-space: pre-wrap; font-size: 14px; line-height: 1.8; }

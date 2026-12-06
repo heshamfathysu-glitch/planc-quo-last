@@ -329,7 +329,7 @@ function TeamAccess() {
   );
 }
 
-const COLS = ["quotes", "invoices", "clients", "companies", "settings"];
+const COLS = ["quotes", "invoices", "clients", "companies", "advisorNotes", "settings"];
 function Backup() {
   const ref = useRef();
   const { user } = useAuth();
