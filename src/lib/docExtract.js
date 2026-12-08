@@ -46,7 +46,7 @@ export async function pdfText(file) {
 }
 
 // Arabic-Indic digits and presentation forms -> plain text
-const norm = (s) => String(s || "").normalize("NFKC")
+export const norm = (s) => String(s || "").normalize("NFKC")
   .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
   .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
   .replace(/[‎‏‪-‮]/g, "");
@@ -68,7 +68,7 @@ function after(lines, labels) {
 const joinBoxes = (s) => norm(s).replace(/\b\d(?:\s\d\b){2,}/g, (m) => m.replace(/\s/g, ""));
 const digits = (s, n) => (joinBoxes(s).match(new RegExp(`\\b\\d{${n}}\\b`)) || [""])[0];
 const prep = (raw) => raw.map(norm).filter(Boolean);
-const clean = (s) => s.replace(/\s+/g, " ").trim();
+export const clean = (s) => s.replace(/\s+/g, " ").trim();
 
 // ---- commercial registration: { name, cr } ----
 export function parseCR(rawLines) {
@@ -162,9 +162,9 @@ export const FIELD_LABELS = {
 // which side is the client. Side-by-side layouts may mix the two, so the
 // form always asks for a check before saving.
 export const INVOICE_FIELDS = ["name", "vat", "cr", "building", "street", "district", "city", "postal", "secondary", "phone", "email"];
-const BUYER_HEAD = /(بيانات\s*)?(المشتري|العميل|المستفيد|فاتورة\s*(إلى|الى))|\b(Buyer|Customer|Bill(ed)?\s*To|Sold\s*To|Client)\b/i;
-const SELLER_HEAD = /(بيانات\s*)?(البائع|المورد|مقدم\s*الخدمة)|\b(Seller|Supplier|Vendor)\b/i;
-const TABLE_HEAD = /(الوصف|البيان|الكمية|سعر\s*الوحدة)|\b(Description|Qty|Quantity|Unit\s*Price)\b/i;
+export const BUYER_HEAD = /(بيانات\s*)?(المشتري|العميل|المستفيد|فاتورة\s*(إلى|الى))|\b(Buyer|Customer|Bill(ed)?\s*To|Sold\s*To|Client)\b/i;
+export const SELLER_HEAD = /(بيانات\s*)?(البائع|المورد|مقدم\s*الخدمة)|\b(Seller|Supplier|Vendor)\b/i;
+export const TABLE_HEAD = /(الوصف|البيان|الكمية|سعر\s*الوحدة)|\b(Description|Qty|Quantity|Unit\s*Price)\b/i;
 const VAT_RE = /3\d{13}3/;
 const vatIn = (s) => (joinBoxes(s).replace(/(\d)[\s-]+(?=\d)/g, "$1").match(VAT_RE) || [""])[0];
 
@@ -180,7 +180,7 @@ function afterRe(lines, re) {
   return "";
 }
 
-function partyFields(lines, head) {
+export function partyFields(lines, head) {
   const out = {};
   const block = lines.join("\n");
   const vat = vatIn(afterRe(lines, /(الرقم\s*الضريبي|رقم\s*التسجيل\s*الضريبي|رقم\s*تسجيل\s*ضريبة\s*القيمة\s*المضافة|VAT\s*(Registration\s*)?(No\.?|Number)?|Tax\s*(Registration\s*)?(No\.?|Number)|TRN)/i)) || vatIn(block);

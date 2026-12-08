@@ -12,6 +12,7 @@ import {
 import { toast, ConfirmButton, Loading } from "../ui.jsx";
 import NotFound from "./NotFound.jsx";
 import { DocButtons } from "./Registry.jsx";
+import InvoiceImport from "./InvoiceImport.jsx";
 
 const ADDRESS = [
   ["building", "رقم المبنى"], ["street", "الشارع"], ["district", "الحي"], ["city", "المدينة"], ["postal", "الرمز البريدي"],
@@ -135,6 +136,7 @@ export default function InvoiceEditor() {
 
       <div className="editor" data-view={view}>
         <div className="edit-col">
+          <InvoiceImport inv={inv} onApply={(next) => save(next)} />
           {gaps.length > 0 && <div className="card warn" role="status" style={{ fontSize: 13 }}>ينقص الفاتورة: {gaps.join("، ")}.</div>}
 
           <div className="card grid g2">
