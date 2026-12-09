@@ -1,5 +1,6 @@
 // Browser side: load the fixed assets once, then build PDFs on demand.
 import { buildQuote } from "./engine.js";
+import { embedQuote } from "../lib/quoteEmbed.js";
 import regularUrl from "../assets/fonts/IBMPlexSansArabic-Regular.ttf?url";
 import boldUrl from "../assets/fonts/IBMPlexSansArabic-Bold.ttf?url";
 import logoUrl from "../assets/logo_navy.png?url";
@@ -48,6 +49,8 @@ export async function renderQuote(data, pricing, theme, extra = {}) {
     const assets = await loadAssets();
     ({ doc, warnings } = buildQuote(data, assets, pricing, theme));
   }
+  // the quote's data rides along invisibly, so the chat can read the file back
+  doc.setDocumentProperties({ keywords: embedQuote(data) });
   const blob = doc.output("blob");
   return { blob, url: URL.createObjectURL(blob), warnings };
 }
