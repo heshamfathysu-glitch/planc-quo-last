@@ -8,6 +8,7 @@ import { errorText } from "../lib/notify.js";
 import { useAuth } from "../auth.jsx";
 import { DEFAULT_SELLER } from "../lib/invoice.js";
 import Packages from "./Packages.jsx";
+import AccountantAdmin from "./AccountantAdmin.jsx";
 
 const TABS = [
   { id: "pricing", label: "قائمة الأسعار" },
@@ -16,6 +17,7 @@ const TABS = [
   { id: "terms", label: "مكتبة الشروط" },
   { id: "seller", label: "بيانات الفواتير" },
   { id: "theme", label: "الألوان والخط" },
+  { id: "chat", label: "المحاسب الغبي" },
   { id: "users", label: "المستخدمون" },
   { id: "backup", label: "نسخ احتياطي" },
 ];
@@ -34,6 +36,7 @@ export default function Admin() {
       {tab === "terms" && <Terms />}
       {tab === "seller" && <Seller />}
       {tab === "theme" && <Theme />}
+      {tab === "chat" && <AccountantAdmin />}
       {tab === "users" && <Users />}
       {tab === "backup" && <Backup />}
     </div>
