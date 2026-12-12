@@ -219,6 +219,7 @@ export default function InvoiceEditor() {
             {!inst.length && (
               <div className="grid g3">
                 <label className="f">المبلغ المدفوع (ر.س)<input className="in" type="number" min="0" step="0.01" dir="ltr" value={inv.paid || 0} onChange={(e) => setPay({ paid: e.target.value === "" ? 0 : Number(e.target.value) })} /></label>
+                <label className="f">تاريخ الدفع (لكشف الحساب)<input className="in" type="date" dir="ltr" value={inv.paidDate || ""} onChange={(e) => set({ paidDate: e.target.value })} /></label>
                 <div className="row" style={{ alignSelf: "end", minHeight: 46 }}>
                   <button className="lq sm" onClick={() => setPay({ paid: T.total })}>مدفوع بالكامل</button>
                 </div>

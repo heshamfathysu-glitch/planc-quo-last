@@ -136,3 +136,9 @@ export async function shareNda(nda, theme) {
   await downloadNda(nda, theme);
   return "downloaded";
 }
+
+// accounts reports (statement of account, debtors, creditors, register)
+export async function renderReport(spec, theme) {
+  const [{ buildReport }, assets] = await Promise.all([import("./report.js"), loadAssets()]);
+  return buildReport(spec, assets, theme).output("blob");
+}
