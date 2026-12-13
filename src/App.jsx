@@ -33,6 +33,9 @@ const Clients = page(() => import("./pages/Clients.jsx"));
 const Advisor = page(() => import("./pages/Advisor.jsx"));
 const Chat = page(() => import("./pages/Chat.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
+const Accounts = page(() => import("./pages/Accounts.jsx"));
+const EntryEditor = page(() => import("./pages/EntryEditor.jsx"));
+const Statement = page(() => import("./pages/Statement.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
 const Admin = page(() => import("./pages/Admin.jsx"));
 
@@ -42,6 +45,9 @@ const TITLES = [
   ["/quotes", "سجل العروض"],
   ["/invoices", "الفواتير"],
   ["/invoice/", "تعديل الفاتورة"],
+  ["/accounts", "الحسابات"],
+  ["/entry/", "حركة حسابات"],
+  ["/statement/", "كشف حساب"],
   ["/ndas", "اتفاقيات عدم الإفصاح"],
   ["/nda/", "اتفاقية عدم إفصاح"],
   ["/clients", "سجل العملاء"],
@@ -97,7 +103,7 @@ function BottomNav({ user, logout }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
-  const inMore = ["/invoices", "/invoice/", "/ndas", "/nda/", "/companies", "/advisor", "/chat", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
+  const inMore = ["/invoices", "/invoice/", "/accounts", "/entry/", "/statement/", "/ndas", "/nda/", "/companies", "/advisor", "/chat", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
   return (
     <>
       <nav className="bottomnav" aria-label="التنقل الرئيسي">
@@ -116,6 +122,7 @@ function BottomNav({ user, logout }) {
             <div className="grip" />
             <div className="user">{user.name}</div>
             <NavLink to="/invoices" onClick={close}>الفواتير</NavLink>
+            <NavLink to="/accounts" onClick={close}>الحسابات (المدين والدائن)</NavLink>
             <NavLink to="/ndas" onClick={close}>اتفاقيات NDA</NavLink>
             <NavLink to="/companies" onClick={close}>شركات التسويق والإنتاج</NavLink>
             <NavLink to="/advisor" onClick={close}>المستشار المالي</NavLink>
@@ -143,6 +150,7 @@ function Shell({ children }) {
           <NavLink to="/" end>الرئيسية</NavLink>
           <NavLink to="/quotes">سجل العروض</NavLink>
           <NavLink to="/invoices">الفواتير</NavLink>
+          <NavLink to="/accounts">الحسابات</NavLink>
           <NavLink to="/ndas">اتفاقيات NDA</NavLink>
           <NavLink to="/clients">العملاء</NavLink>
           <NavLink to="/companies">شركات التسويق والإنتاج</NavLink>
@@ -205,6 +213,9 @@ function Gate() {
         <Route path="/quotes" element={<Quotes />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoice/:id" element={<InvoiceEditor />} />
+        <Route path="/accounts" element={<Accounts />} />
+        <Route path="/entry/:id" element={<EntryEditor />} />
+        <Route path="/statement/:type/:name" element={<Statement />} />
         <Route path="/ndas" element={<Ndas />} />
         <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />

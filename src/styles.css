@@ -1053,3 +1053,19 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; 
   .acc-fab { bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); inset-inline-start: 14px; width: 52px; height: 52px; }
   .acc-hbtn { padding: 6px 9px; }
 }
+
+/* ---- الحسابات */
+.acc-kpis .stat b { font-size: 24px; }
+.acc-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acc-files li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.acc-file-ic { font-size: 20px; }
+.linklike { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; text-align: start; }
+tr.acc-total td { background: var(--surface-2); }
+.badge.acc-k-sale { color: var(--ok); background: rgba(60, 200, 140, 0.14); }
+.badge.acc-k-bill { color: var(--warn); background: rgba(255, 200, 90, 0.16); }
+.badge.acc-k-receipt { color: #1f5fbf; background: rgba(80, 140, 255, 0.14); }
+.badge.acc-k-payment { color: var(--danger); background: rgba(255, 100, 90, 0.12); }
+.lq.acc-wa { border-color: #25d366; }
+/* one more link (الحسابات) in the top bar: tighter links on narrower screens so it stays on one line */
+@media (max-width: 1365px) { .topbar nav a { padding-inline: 9px; } }
+@media (max-width: 1180px) { .topbar nav a { padding-inline: 6px; font-size: 13px; } }
