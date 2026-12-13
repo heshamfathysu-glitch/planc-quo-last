@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { paymentTotals, sessionsOf, monthGrid, photographerList, upcoming, mapsHref, addDays, arDate } from "../src/lib/clients.js";
+import { sessionsOf, monthGrid, photographerList, upcoming, mapsHref, addDays, arDate } from "../src/lib/clients.js";
 
 const c = {
   agreed: "5000",
@@ -11,8 +11,6 @@ const c = {
     { id: "s1", type: "shoot", date: "2026-12-05", time: "10:00", done: true },
   ],
 };
-assert.deepEqual(paymentTotals(c), { agreed: 5000, paid: 3000, remaining: 2000, over: 0 });
-assert.equal(paymentTotals({ agreed: 100, payments: [{ amount: 150 }] }).over, 50);
 const s = sessionsOf(c);
 assert.deepEqual(s.list.map((a) => [a.id, a.n]), [["s1", 1], ["s2", 2]]);
 assert.equal(s.done, 1); assert.equal(s.booked, 2); assert.equal(s.left, 2);

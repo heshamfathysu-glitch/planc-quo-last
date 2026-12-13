@@ -1,19 +1,11 @@
-// Client file helpers: appointments (meeting / shoot), photographers,
-// sessions and payments. Pure functions so they can be tested in node.
+// Client file helpers: appointments (meeting / shoot), photographers and
+// sessions. Money with a client comes from the accounts section (crm.js). Pure functions so they can be tested in node.
 
 export const APPT_TYPES = [
   { id: "meeting", label: "موعد" },
   { id: "shoot", label: "موعد تصوير" },
 ];
 export const apptLabel = (t) => APPT_TYPES.find((x) => x.id === t)?.label || "موعد";
-
-export const PAY_METHODS = [
-  { id: "transfer", label: "تحويل بنكي" },
-  { id: "cash", label: "نقدا" },
-  { id: "card", label: "شبكة / بطاقة" },
-  { id: "other", label: "أخرى" },
-];
-export const payLabel = (m) => PAY_METHODS.find((x) => x.id === m)?.label || "—";
 
 // Hesham shoots by default. He is always in the list, even before anyone
 // saves his details; saving them writes photographers/hesham.
@@ -28,12 +20,6 @@ const num = (v) => {
   const n = Number(String(v ?? "").replace(/,/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
-
-export function paymentTotals(client) {
-  const agreed = num(client?.agreed);
-  const paid = (client?.payments || []).reduce((s, p) => s + num(p.amount), 0);
-  return { agreed, paid, remaining: Math.max(0, agreed - paid), over: Math.max(0, paid - agreed) };
-}
 
 const key = (a) => `${a.date || ""} ${a.time || ""}`;
 export const sortAppts = (list) => [...(list || [])].sort((a, b) => key(a).localeCompare(key(b)));
