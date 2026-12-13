@@ -32,6 +32,7 @@ const NdaSign = page(() => import("./pages/NdaSign.jsx"));
 const Clients = page(() => import("./pages/Clients.jsx"));
 const Advisor = page(() => import("./pages/Advisor.jsx"));
 const Chat = page(() => import("./pages/Chat.jsx"));
+const ClientFile = page(() => import("./pages/ClientFile.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
 const Accounts = page(() => import("./pages/Accounts.jsx"));
 const EntryEditor = page(() => import("./pages/EntryEditor.jsx"));
@@ -50,7 +51,8 @@ const TITLES = [
   ["/statement/", "كشف حساب"],
   ["/ndas", "اتفاقيات عدم الإفصاح"],
   ["/nda/", "اتفاقية عدم إفصاح"],
-  ["/clients", "سجل العملاء"],
+  ["/clients", "العملاء"],
+  ["/client/", "ملف العميل"],
   ["/companies", "شركات التسويق والإنتاج"],
   ["/advisor", "المستشار المالي"],
   ["/chat", "المحاسب الغبي"],
@@ -219,6 +221,7 @@ function Gate() {
         <Route path="/ndas" element={<Ndas />} />
         <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />
+        <Route path="/client/:id" element={<ClientFile />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/advisor" element={<Advisor />} />
         <Route path="/chat" element={<Chat />} />
