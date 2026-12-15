@@ -4,6 +4,7 @@
 import QRCode from "qrcode";
 import { Quote, ML, MR, HEADER_LINE, FOOTER_LINE, CONTENT_LIMIT } from "./engine.js";
 import { invoiceTotals, zatcaQR, typeOf, money2, addressLines, paymentSummary, collectionOf } from "../lib/invoice.js";
+import { embedKeywords } from "../lib/invoiceEmbed.js";
 
 const CW = MR - ML;
 const GAP = 12; // between the two party boxes
@@ -28,7 +29,7 @@ class Invoice extends Quote {
     this.tot = invoiceTotals(inv);
     this.pay = paymentSummary(inv, this.tot);
     this.collect = collect;
-    this.c.setDocumentProperties({ title: `${this.title()} ${this.docNumber()}`, author: "PLAN C" });
+    this.c.setDocumentProperties({ title: `${this.title()} ${this.docNumber()}`, author: "PLAN C", keywords: embedKeywords(inv) });
   }
   title() { return this.collect ? "فاتورة تحصيل" : typeOf(this.type).label; }
   docNumber() { return this.collect ? this.collect.number : this.inv.number || ""; }

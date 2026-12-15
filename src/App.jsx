@@ -31,7 +31,12 @@ const NdaEditor = page(() => import("./pages/NdaEditor.jsx"));
 const NdaSign = page(() => import("./pages/NdaSign.jsx"));
 const Clients = page(() => import("./pages/Clients.jsx"));
 const Advisor = page(() => import("./pages/Advisor.jsx"));
+const Chat = page(() => import("./pages/Chat.jsx"));
+const ClientFile = page(() => import("./pages/ClientFile.jsx"));
 const Companies = page(() => import("./pages/Companies.jsx"));
+const Accounts = page(() => import("./pages/Accounts.jsx"));
+const EntryEditor = page(() => import("./pages/EntryEditor.jsx"));
+const Statement = page(() => import("./pages/Statement.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
 const Admin = page(() => import("./pages/Admin.jsx"));
 
@@ -41,11 +46,16 @@ const TITLES = [
   ["/quotes", "سجل العروض"],
   ["/invoices", "الفواتير"],
   ["/invoice/", "تعديل الفاتورة"],
+  ["/accounts", "الحسابات"],
+  ["/entry/", "حركة حسابات"],
+  ["/statement/", "كشف حساب"],
   ["/ndas", "اتفاقيات عدم الإفصاح"],
   ["/nda/", "اتفاقية عدم إفصاح"],
-  ["/clients", "سجل العملاء"],
+  ["/clients", "العملاء"],
+  ["/client/", "ملف العميل"],
   ["/companies", "شركات التسويق والإنتاج"],
   ["/advisor", "المستشار المالي"],
+  ["/chat", "المحاسب الغبي"],
   ["/dashboard", "ملخص العروض"],
   ["/admin", "لوحة التحكم"],
 ];
@@ -95,7 +105,7 @@ function BottomNav({ user, logout }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
-  const inMore = ["/invoices", "/invoice/", "/ndas", "/nda/", "/companies", "/advisor", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
+  const inMore = ["/invoices", "/invoice/", "/accounts", "/entry/", "/statement/", "/ndas", "/nda/", "/companies", "/advisor", "/chat", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
   return (
     <>
       <nav className="bottomnav" aria-label="التنقل الرئيسي">
@@ -114,9 +124,11 @@ function BottomNav({ user, logout }) {
             <div className="grip" />
             <div className="user">{user.name}</div>
             <NavLink to="/invoices" onClick={close}>الفواتير</NavLink>
+            <NavLink to="/accounts" onClick={close}>الحسابات (المدين والدائن)</NavLink>
             <NavLink to="/ndas" onClick={close}>اتفاقيات NDA</NavLink>
             <NavLink to="/companies" onClick={close}>شركات التسويق والإنتاج</NavLink>
             <NavLink to="/advisor" onClick={close}>المستشار المالي</NavLink>
+            <NavLink to="/chat" onClick={close}>المحاسب الغبي 😎</NavLink>
             <NavLink to="/dashboard" onClick={close}>الملخص</NavLink>
             <NavLink to="/admin" onClick={close}>لوحة التحكم</NavLink>
             <button className="item danger" onClick={logout}>تسجيل الخروج</button>
@@ -140,6 +152,7 @@ function Shell({ children }) {
           <NavLink to="/" end>الرئيسية</NavLink>
           <NavLink to="/quotes">سجل العروض</NavLink>
           <NavLink to="/invoices">الفواتير</NavLink>
+          <NavLink to="/accounts">الحسابات</NavLink>
           <NavLink to="/ndas">اتفاقيات NDA</NavLink>
           <NavLink to="/clients">العملاء</NavLink>
           <NavLink to="/companies">شركات التسويق والإنتاج</NavLink>
@@ -155,6 +168,12 @@ function Shell({ children }) {
         </div>
       </header>
       <main id="main"><Suspense fallback={<Loading />}>{children}</Suspense><Footer /></main>
+      {!focus && !loc.pathname.startsWith("/chat") && (
+        <Link to="/chat" className="acc-fab" aria-label="المحاسب الغبي: فاتورة أو عرض سعر بالمحادثة" title="المحاسب الغبي 😎">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" /></svg>
+          <span>😎</span>
+        </Link>
+      )}
       <BottomNav user={user} logout={logout} />
       <Toaster />
     </div>
@@ -196,11 +215,16 @@ function Gate() {
         <Route path="/quotes" element={<Quotes />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/invoice/:id" element={<InvoiceEditor />} />
+        <Route path="/accounts" element={<Accounts />} />
+        <Route path="/entry/:id" element={<EntryEditor />} />
+        <Route path="/statement/:type/:name" element={<Statement />} />
         <Route path="/ndas" element={<Ndas />} />
         <Route path="/nda/:id" element={<NdaEditor />} />
         <Route path="/clients" element={<Clients />} />
+        <Route path="/client/:id" element={<ClientFile />} />
         <Route path="/companies" element={<Companies />} />
         <Route path="/advisor" element={<Advisor />} />
+        <Route path="/chat" element={<Chat />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={isAdmin ? <Admin /> : <AdminLogin />} />
         <Route path="*" element={<NotFound />} />
