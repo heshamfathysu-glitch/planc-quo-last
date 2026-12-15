@@ -38,6 +38,7 @@ const Accounts = page(() => import("./pages/Accounts.jsx"));
 const EntryEditor = page(() => import("./pages/EntryEditor.jsx"));
 const Statement = page(() => import("./pages/Statement.jsx"));
 const Dashboard = page(() => import("./pages/Dashboard.jsx"));
+const Finance = page(() => import("./pages/Finance.jsx"));
 const Admin = page(() => import("./pages/Admin.jsx"));
 
 const TITLES = [
@@ -57,6 +58,7 @@ const TITLES = [
   ["/advisor", "المستشار المالي"],
   ["/chat", "المحاسب الغبي"],
   ["/dashboard", "ملخص العروض"],
+  ["/finance", "اللوحة المالية"],
   ["/admin", "لوحة التحكم"],
 ];
 const APP_TITLE = "عروض أسعار PLAN C";
@@ -92,7 +94,7 @@ function ThemeToggle() {
   );
 }
 
-function BottomNav({ user, logout }) {
+function BottomNav({ user, logout, isAdmin }) {
   const nav = useNavigate();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
@@ -105,7 +107,7 @@ function BottomNav({ user, logout }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open]);
-  const inMore = ["/invoices", "/invoice/", "/accounts", "/entry/", "/statement/", "/ndas", "/nda/", "/companies", "/advisor", "/chat", "/dashboard", "/admin"].some((p) => loc.pathname.startsWith(p));
+  const inMore = ["/invoices", "/invoice/", "/accounts", "/entry/", "/statement/", "/ndas", "/nda/", "/companies", "/advisor", "/chat", "/dashboard", "/finance", "/admin"].some((p) => loc.pathname.startsWith(p));
   return (
     <>
       <nav className="bottomnav" aria-label="التنقل الرئيسي">
@@ -130,6 +132,7 @@ function BottomNav({ user, logout }) {
             <NavLink to="/advisor" onClick={close}>المستشار المالي</NavLink>
             <NavLink to="/chat" onClick={close}>المحاسب الغبي 😎</NavLink>
             <NavLink to="/dashboard" onClick={close}>الملخص</NavLink>
+            {isAdmin && <NavLink to="/finance" onClick={close}>اللوحة المالية</NavLink>}
             <NavLink to="/admin" onClick={close}>لوحة التحكم</NavLink>
             <button className="item danger" onClick={logout}>تسجيل الخروج</button>
           </div>
@@ -140,7 +143,7 @@ function BottomNav({ user, logout }) {
 }
 
 function Shell({ children }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const loc = useLocation();
   const focus = loc.pathname.startsWith("/new/");
   usePageTitle(loc.pathname);
@@ -174,7 +177,7 @@ function Shell({ children }) {
           <span>😎</span>
         </Link>
       )}
-      <BottomNav user={user} logout={logout} />
+      <BottomNav user={user} logout={logout} isAdmin={isAdmin} />
       <Toaster />
     </div>
   );
@@ -226,6 +229,7 @@ function Gate() {
         <Route path="/advisor" element={<Advisor />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/finance" element={isAdmin ? <Finance /> : <AdminLogin />} />
         <Route path="/admin" element={isAdmin ? <Admin /> : <AdminLogin />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

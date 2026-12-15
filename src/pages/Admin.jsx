@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSetting, setSetting, list, put, remove, useCollection, CLOUD } from "../lib/store.js";
 import { createUser, getTeamCode, setTeamCode } from "../lib/firebase.js";
 import { DEFAULT_TERMS } from "../data/catalog.js";
@@ -26,7 +27,7 @@ export default function Admin() {
   const [tab, setTab] = useState("pricing");
   return (
     <div>
-      <div className="page-head"><h1>لوحة التحكم</h1><span className="eyebrow-en" dir="ltr">CONTROL PANEL</span></div>
+      <div className="page-head"><div><h1>لوحة التحكم</h1><span className="eyebrow-en" dir="ltr">CONTROL PANEL</span></div><Link className="lq navy" to="/finance">اللوحة المالية</Link></div>
       <div className="tabs" style={{ marginBottom: 20 }}>
         {TABS.map((t) => <button key={t.id} className={`tab${tab === t.id ? " on" : ""}`} onClick={() => setTab(t.id)}>{t.label}</button>)}
       </div>
