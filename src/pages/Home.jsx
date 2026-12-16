@@ -5,11 +5,11 @@ import { createDraft } from "../lib/newQuote.js";
 import { createNda } from "../lib/newNda.js";
 
 // The home page: create a quote, with the invoice and NDA buttons under it
-// (plus the finance board for admins);
+// and the finance board (team members are asked for the admin login there);
 // everything else is in the nav.
 export default function Home() {
   const nav = useNavigate();
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [pressed, setPressed] = useState("");
 
   async function start() {
@@ -43,11 +43,9 @@ export default function Home() {
         <button className="lq xl" disabled={!!pressed} onClick={nda}>
           {pressed === "nda" ? "جار الإنشاء..." : "إنشاء ملف NDA"}
         </button>
-        {isAdmin && (
-          <button className="lq navy xl" disabled={!!pressed} onClick={() => nav("/finance")}>
-            اللوحة المالية
-          </button>
-        )}
+        <button className="lq navy xl" disabled={!!pressed} onClick={() => nav("/finance")}>
+          اللوحة المالية
+        </button>
       </div>
     </section>
   );
