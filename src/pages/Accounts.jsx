@@ -71,7 +71,7 @@ export function ReportButtons({ make, theme, title, extraSheets = [] }) {
 }
 
 export default function Accounts() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const nav = useNavigate();
   const theme = useSetting("theme", null);
   const [params, setParams] = useSearchParams();
@@ -100,7 +100,6 @@ export default function Accounts() {
           <h1>الحسابات</h1>
           <div className="sub">المدين والدائن، فواتير المشتريات، سندات القبض والصرف، والتقارير.</div>
         </div>
-        {isAdmin && <Link className="lq navy" to="/finance">اللوحة المالية (Google Sheet)</Link>}
       </div>
 
       <div className="grid g4 acc-kpis" style={{ marginBottom: 16 }}>
