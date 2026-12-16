@@ -6,6 +6,7 @@ import { Toaster, Loading, Footer } from "./ui.jsx";
 import { createDraft } from "./lib/newQuote.js";
 import { THEME, LOGO, BACKGROUND, SHOW_BACKGROUND, setTheme } from "./theme.js";
 import NeatBackground from "./NeatBackground.jsx";
+import SheetBell from "./SheetBell.jsx";
 import Login, { AdminLogin } from "./pages/Login.jsx";
 import Home from "./pages/Home.jsx";
 import NotFound from "./pages/NotFound.jsx";
@@ -165,6 +166,7 @@ function Shell({ children }) {
         </nav>
         <div className="who">
           {!CLOUD && <span className="badge st-expired">وضع تجريبي</span>}
+          {isAdmin && <SheetBell />}
           <span className="name">{user.name}</span>
           {THEME.startsWith("kit") && <ThemeToggle />}
           <button className="lq sm" onClick={logout}>خروج</button>

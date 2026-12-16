@@ -8,26 +8,25 @@ import { useAuth } from "../auth.jsx";
 import { toast } from "../ui.jsx";
 import { fmt } from "../lib/format.js";
 import { call, getLink, saveLink, newToken, scriptCode, syncError, DEMO } from "../lib/sheetSync.js";
+import { subscribe, reset as resetWatch, refresh as refreshWatch, SHEET_AR } from "../lib/sheetWatch.js";
+import { SCRIPT_VERSION } from "../lib/sheetEdit.js";
+import FinanceData from "./FinanceData.jsx";
 import { parseBook, delta, runway, concentration, health, vatDue, MONTH_OPTIONS, monthLabel } from "../lib/finance.js";
 import "../finance.css";
 
-const POLL_MS = 30000;
 const SAR = (n) => `${fmt(Math.round(n))} ر.س`;
-const SHEET_AR = {
-  DASHBOARD: "لوحة الملف", INVOICES: "الفواتير", PAYMENTS: "الدفعات", EXPENSES: "المصروفات", CLIENTS: "العملاء",
-  PROJECTS: "المشاريع", FREELANCERS: "المستقلون", "OWNER MONEY": "أموال المالك", EMPLOYEES: "الموظفون",
-  ADVANCES: "السلف", "PAYROLL REGISTER": "الرواتب", SETTINGS: "الإعدادات", ALERTS: "التنبيهات",
-};
 
 export default function Finance() {
   const { user } = useAuth();
   const [link, setLink] = useState(undefined); // undefined = loading, null = not linked
   const [book, setBook] = useState(null);
+  const [raw, setRaw] = useState(null);
+  const [tab, setTab] = useState("analysis");
   const [meta, setMeta] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState(false);
-  const version = useRef(0);
+  const version = useRef(null); // the change-log version of the last read
 
   useEffect(() => { getLink().then(setLink, () => setLink(null)); }, []);
 
@@ -37,7 +36,8 @@ export default function Finance() {
     try {
       const r = await call(link, "read");
       setBook(parseBook(r.sheets));
-      setMeta({ title: r.title, readAt: r.readAt });
+      setRaw(r.sheets);
+      setMeta({ title: r.title, readAt: r.readAt, script: r.script || 1 });
       version.current = r.version;
       setErr("");
     } catch (e) {
@@ -49,28 +49,16 @@ export default function Finance() {
 
   useEffect(() => { load(); }, [load]);
 
-  // the sheet logs every edit; when the log grows, read the book again
+  // the sheet logs every edit (shared poller with the bell); when the log grows, read the book again
   useEffect(() => {
     if (!link) return;
-    const tick = async () => {
-      if (document.hidden) return;
-      try {
-        const r = await call(link, "changes", { since: version.current });
-        if (r.version > version.current) {
-          const from = r.changes.filter((c) => c.source === "sheet");
-          if (from.length) {
-            const sheets = [...new Set(from.map((c) => SHEET_AR[c.sheet] || c.sheet))].join("، ");
-            toast(`تم تحديث الملف: ${sheets}`);
-          }
-          version.current = r.version;
-          load(true);
-        }
-      } catch { /* next tick */ }
-    };
-    const h = setInterval(tick, POLL_MS);
-    const vis = () => { if (!document.hidden) tick(); };
-    document.addEventListener("visibilitychange", vis);
-    return () => { clearInterval(h); document.removeEventListener("visibilitychange", vis); };
+    return subscribe((st) => {
+      if (st.version === null || version.current === null || st.version <= version.current) return;
+      const fresh = st.changes.filter((c) => c.id > version.current && c.source === "sheet");
+      if (fresh.length) toast(`تم تحديث الملف: ${[...new Set(fresh.map((c) => SHEET_AR[c.sheet] || c.sheet))].join("، ")}`);
+      version.current = st.version;
+      load(true);
+    });
   }, [link, load]);
 
   const setPeriod = async (year, month) => {
@@ -84,7 +72,7 @@ export default function Finance() {
 
   if (link === undefined) return <div className="empty" role="status">جار التحميل...</div>;
   if (!link || setup) {
-    return <Setup link={link} user={user} onDone={(l) => { setLink(l); setSetup(false); }} onCancel={link ? () => setSetup(false) : null} />;
+    return <Setup link={link} user={user} onDone={(l) => { setLink(l); setSetup(false); resetWatch(); }} onCancel={link ? () => setSetup(false) : null} />;
   }
 
   return (
@@ -105,8 +93,17 @@ export default function Finance() {
       </div>
 
       {err && <div className="fin-err" role="alert">{err}</div>}
-      {!book ? (!err && <div className="empty" role="status">جار قراءة الملف...</div>) : (
+      {meta && meta.script < SCRIPT_VERSION && <UpdateScript token={link.token} />}
+      {book && (
+        <div className="seg fin-tabs" role="tablist" aria-label="القسم">
+          <button role="tab" aria-selected={tab === "analysis"} className={tab === "analysis" ? "on" : ""} onClick={() => setTab("analysis")}>التحليلات</button>
+          <button role="tab" aria-selected={tab === "data"} className={tab === "data" ? "on" : ""} onClick={() => setTab("data")}>البيانات والتعديل</button>
+        </div>
+      )}
+      {!book ? (!err && <div className="empty" role="status">جار قراءة الملف...</div>) : tab === "analysis" ? (
         <Board data={book} busy={busy} onPeriod={setPeriod} />
+      ) : (
+        <FinanceData raw={raw} link={link} user={user} onSaved={async (r) => { version.current = Math.max(version.current, r.version || 0); await load(true); refreshWatch(); }} />
       )}
     </div>
   );
@@ -406,6 +403,23 @@ function Ring({ value }) {
       <circle cx="38" cy="38" r={r} className="fg" strokeDasharray={`${(value / 100) * c} ${c}`} transform="rotate(-90 38 38)" />
       <text x="38" y="43" textAnchor="middle">{value}%</text>
     </svg>
+  );
+}
+
+// an older script is deployed: show how to paste the new one as a new version
+function UpdateScript({ token }) {
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(scriptCode(token)); toast("تم نسخ السكربت الجديد"); }
+    catch { toast("تعذر النسخ تلقائياً", "error"); }
+  };
+  return (
+    <div className="fin-update" role="status">
+      <div>
+        <b>يوجد إصدار أحدث من السكربت (للتعديل من الموقع).</b>
+        <p>انسخه، ثم في Apps Script: احذف القديم والصق الجديد واحفظ، ثم <span dir="ltr">Deploy → Manage deployments → ✎ Edit → Version: New version → Deploy</span>. الرابط يبقى كما هو.</p>
+      </div>
+      <button className="lq primary sm" onClick={copy}>نسخ السكربت الجديد</button>
+    </div>
   );
 }
 

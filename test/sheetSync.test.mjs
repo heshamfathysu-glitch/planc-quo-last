@@ -41,7 +41,14 @@ const sheets = {
     ["Invoice Number", "Invoice Date", "Client", "Sales", "Status"],
     ["INV-1", new Date("2026-11-24T00:00:00Z"), "Client A", 100, "Paid"],
     ["", "", "", "", "Unpaid"],
-  ], { "5,5": "=IF(...)", "6,5": "=IF(...)" }),
+  ], { "5,5": "=IF(...)", "6,5": "=IF(...)", "7,5": "=IF(...)", "8,5": "=IF(...)", "9,5": "=IF(...)", "5,3": "=HYPERLINK(...)" }),
+  // a side table (freelancer list) to the right of the main table, after a blank column
+  FREELANCERS: new Sheet("FREELANCERS", [
+    ["FREELANCERS"], [], [],
+    ["Freelancer ID", "Amount", "", "Freelancer ID", "Name"],
+    ["FR-1", 300, "", "FR-1", "Ali"],
+    ["", "", "", "FR-2", "Sara"],
+  ]),
   DASHBOARD: new Sheet("DASHBOARD", [[], [], [], ["", "PERIOD", 2026, "Month", "All Year"]]),
   LISTS: new Sheet("LISTS", [[], [], [], ...["All Year", "January", "February"].map((m, i) => { const r = Array(29).fill(""); r[27] = m; r[28] = 2025 + i; return r; })]),
   CONTROL: new Sheet("CONTROL", [["CONTROL"], [], [], ["#", "Check", "Result"], [1, "Balanced?", "OK"]]),
@@ -70,7 +77,10 @@ assert.equal(post({ action: "ping" }).title, "Test book");
 const r = post({ action: "read" });
 assert.equal(r.ok, true);
 assert.equal(r.sheets.INVOICES.values[4][1], "2026-11-24", "dates come back as yyyy-MM-dd");
-assert.deepEqual(r.sheets.INVOICES.formulaCols, [4], "Status is a formula column");
+assert.deepEqual(r.sheets.INVOICES.formulaCols, [4], "Status is a formula column; one typed HYPERLINK does not lock Client");
+assert.equal(r.sheets.INVOICES.width, 5);
+assert.equal(r.sheets.FREELANCERS.width, 2, "side table is not part of the main block");
+assert.equal(r.script, 2);
 assert.equal(r.sheets.CONTROL.values.length, 5);
 assert.equal(r.version, 0);
 
@@ -98,6 +108,11 @@ assert.deepEqual(ch.changes.map((c) => c.id), [5, 6, 7]);
 assert.equal(ch.changes[2].source, "sheet");
 assert.equal(ch.changes[2].cell, "D5");
 assert.equal(post({ action: "changes", since: 7 }).changes.length, 0);
+
+// side-table values do not make a row look used
+const fr = post({ action: "append", sheet: "FREELANCERS", values: { "Freelancer ID": "FR-2", Amount: 120 } });
+assert.equal(fr.row, 6);
+assert.equal(post({ action: "update", sheet: "FREELANCERS", row: 6, values: { Name: "x" } }).error, "unknown-column: Name");
 
 // ALERTS sheet is created on first use
 assert.equal(post({ action: "append", sheet: "ALERTS", values: { Title: "سداد إيجار", Type: "سداد" } }).row, 5);

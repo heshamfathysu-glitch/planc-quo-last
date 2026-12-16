@@ -111,8 +111,43 @@ const settings = () => [
   ["Today", "2026-12-15"], ["VAT Registration Date", "2026-10-19"], ["VAT Registration Number", "300000000000003"],
 ];
 
-export function demoBook(period) {
+// input sheets (row 4 = headers); formulaCols = columns the sheet calculates
+const input = (title, head, rows, formulaCols = [], extra = {}) => ({
+  values: [[title], ["Fill the blue cells."], [], head, ...rows],
+  headerRow: 4, width: head.length, formulaCols, ...extra,
+});
+export function demoInputs() {
   return {
+    CLIENTS: input("CLIENTS", ["Client ID", "Client Name", "Company", "Phone", "Email", "Status", "Total Sales", "Total Paid", "Outstanding", "Projects", "Notes", "Overdue", "Days Overdue", "key"], [
+      ["CL-101", "عميل تجريبي أ", "شركة أ", "", "", "Active", 30000, 23800, 5200, 2, "", 5200, 26, 0],
+      ["CL-102", "عميل تجريبي ب", "شركة ب", "", "", "Active", 12500, 9900, 2600, 1, "", 2600, 48, 0],
+      ["CL-103", "عميل تجريبي ج", "", "", "", "Active", 9200, 4700, 4500, 1, "", 0, 0, 0],
+    ], [6, 7, 8, 9, 11, 12, 13]),
+    PROJECTS: input("PROJECTS", ["Project ID", "Project Name", "Client", "Start Date", "Delivery Date", "Status", "Quoted Amount", "Invoiced Amount", "Collected Amount", "Outstanding", "Direct Costs", "Gross Profit", "Gross Margin %", "Notes", "Client ID", "Originator (Employee ID)"], [
+      ["PRJ-101", "مشروع تجريبي أ", "عميل تجريبي أ", "2026-10-01", "2026-10-30", "Completed", 18000, 18000, 12800, 5200, 2600, 15400, 0.856, "", "CL-101", "EMP-001"],
+      ["PRJ-102", "مشروع تجريبي ب", "عميل تجريبي ب", "2026-09-20", "2026-10-20", "Active", 12500, 12500, 9900, 2600, 3100, 9400, 0.752, "", "CL-102", "EMP-001"],
+    ], [7, 8, 9, 10, 11, 12, 14]),
+    INVOICES: input("INVOICES", ["Invoice Number", "Invoice Date", "Due Date", "Client", "Project", "Reference", "Description", "Sales", "VAT", "Total", "Paid", "Outstanding", "Status", "Client ID", "Project ID"], [
+      ["INV-2026-101", "2026-10-20", "2026-11-19", "عميل تجريبي أ", "مشروع تجريبي أ", "", "الدفعة الأولى", 10434.78, 1565.22, 12000, 6800, 5200, "Overdue", "CL-101", "PRJ-101"],
+      ["INV-2026-102", "2026-09-28", "2026-10-28", "عميل تجريبي ب", "مشروع تجريبي ب", "", "", 2260.87, 339.13, 2600, 0, 2600, "Overdue", "CL-102", "PRJ-102"],
+    ], [8, 9, 10, 11, 12, 13, 14]),
+    PAYMENTS: input("PAYMENTS", ["Payment ID", "Date", "Client", "Project", "Invoice Number", "Payment Method", "Bank/Cash Account", "Amount", "Reference", "Notes", "Client ID", "Project ID"], [
+      ["PAY-101", "2026-11-02", "عميل تجريبي أ", "مشروع تجريبي أ", "INV-2026-101", "Bank Transfer", 1100, 6800, "", "", "CL-101", "PRJ-101"],
+    ], [6, 10, 11]),
+    EXPENSES: input("EXPENSES", ["Expense ID", "Date", "Supplier / Freelancer", "Project", "Expense Type", "Category", "Description", "Amount", "Payment Method", "Paid?", "Reference", "Notes", "Useful Life (years) — equipment only", "Account", "Credit Account", "Project ID", "asset seq", "Paid By", "Document Status", "VAT in Amount (from the invoice)"], [
+      ["EXP-101", "2026-11-05", "مورد تجريبي", "", "Operating Expense", "Office", "مستلزمات مكتب", 900, "Card", "YES", "", "", "", 6700, 1100, "", "", "Company", "Tax invoice", ""],
+    ], [13, 14, 15, 16]),
+    LISTS: { values: [["LISTS"], [""], ["ACCOUNT CODE", "ACCOUNT NAME", "", "EXPENSE TYPE", "", "CATEGORY", "→ ACCOUNT", "", "PAYMENT METHOD", "→ ACCOUNT", "", "SPECIALTY", "→ ACCOUNT", "", "", "", "", "PROJECT STATUS", "CLIENT STATUS", "PAID?", "YES / NO", "", "OWNER MONEY TYPE", "DEBIT", "CREDIT", "SOURCE TYPE", "", "MONTH", "YEAR", "", "PAID BY", "DOCUMENT STATUS"],
+      ["1100", "Bank", "", "Direct Project Cost", "", "Freelancer", "5160", "", "Bank Transfer", "1100", "", "Editor", "5110", "", "", "", "", "Planned", "Active", "Paid", "YES", "", "Owner Contribution", "CASH", "3100", "Manual", "", "All Year", "2025", "", "Company", "Tax invoice"],
+      ["1110", "Cash", "", "Operating Expense", "", "Office", "6700", "", "Card", "1100", "", "Photographer", "5120", "", "", "", "", "Active", "Inactive", "Unpaid", "NO", "", "Owner Withdrawal", "3300", "CASH", "Invoice", "", "January", "2026", "", "Owner", "Simplified invoice"],
+      ["", "", "", "Equipment / Asset", "", "Software & Subscriptions", "6400", "", "Cash", "1110", "", "", "", "", "", "", "", "Completed", "Prospect", "", "", "", "", "", "", "", "", "February", "2027", "", "Employee", "Receipt or contract only"],
+      ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "On hold", "", "", "", "", "", "", "", "", "", "March"]] },
+  };
+}
+
+export function demoBook(period, inputs = demoInputs()) {
+  return {
+    ...inputs,
     DASHBOARD: { values: dashboard(period) },
     "MONTHLY SUMMARY": { values: monthly() },
     "ACCOUNTS RECEIVABLE": { values: receivable() },
