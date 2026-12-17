@@ -17,7 +17,7 @@ import "../finance.css";
 const SAR = (n) => `${fmt(Math.round(n))} ر.س`;
 
 export default function Finance() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [link, setLink] = useState(undefined); // undefined = loading, null = not linked
   const [book, setBook] = useState(null);
   const [raw, setRaw] = useState(null);
@@ -71,6 +71,9 @@ export default function Finance() {
   };
 
   if (link === undefined) return <div className="empty" role="status">جار التحميل...</div>;
+  if (!link && !isAdmin) {
+    return <div className="empty" role="status">اللوحة المالية غير مربوطة بملف Google Sheet بعد. اطلب من المدير ربطها من هذه الصفحة.</div>;
+  }
   if (!link || setup) {
     return <Setup link={link} user={user} onDone={(l) => { setLink(l); setSetup(false); resetWatch(); }} onCancel={link ? () => setSetup(false) : null} />;
   }
@@ -88,12 +91,12 @@ export default function Finance() {
           </span>
           {link.sheetUrl && <a className="lq sm" href={link.sheetUrl} target="_blank" rel="noreferrer">فتح الملف</a>}
           <button className="lq sm" onClick={() => load()} disabled={busy}>{busy ? "جار التحديث..." : "تحديث"}</button>
-          <button className="lq sm" onClick={() => setSetup(true)}>إعدادات الربط</button>
+          {isAdmin && <button className="lq sm" onClick={() => setSetup(true)}>إعدادات الربط</button>}
         </div>
       </div>
 
       {err && <div className="fin-err" role="alert">{err}</div>}
-      {meta && meta.script < SCRIPT_VERSION && <UpdateScript token={link.token} />}
+      {isAdmin && meta && meta.script < SCRIPT_VERSION && <UpdateScript token={link.token} />}
       {book && (
         <div className="seg fin-tabs" role="tablist" aria-label="القسم">
           <button role="tab" aria-selected={tab === "analysis"} className={tab === "analysis" ? "on" : ""} onClick={() => setTab("analysis")}>التحليلات</button>

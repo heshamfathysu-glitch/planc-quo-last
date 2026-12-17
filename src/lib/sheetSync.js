@@ -1,6 +1,6 @@
 // Link between the site and the PLAN C Google Sheet, through the Apps Script
 // web app in sheet-sync/Code.gs. The URL and secret key are saved in Firestore
-// access/sheetLink (admin only), never in the repo.
+// access/sheetLink (the team reads it, only the admin changes it), never in the repo.
 import { get, put } from "./store.js";
 import CODE from "../../sheet-sync/Code.gs?raw";
 

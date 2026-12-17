@@ -5,7 +5,7 @@ import { createDraft } from "../lib/newQuote.js";
 import { createNda } from "../lib/newNda.js";
 
 // The home page: create a quote, with the invoice and NDA buttons under it
-// and the finance board (team members are asked for the admin login there);
+// and the finance board (open to the whole team);
 // everything else is in the nav.
 export default function Home() {
   const nav = useNavigate();
