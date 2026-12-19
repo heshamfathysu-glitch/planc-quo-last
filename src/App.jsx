@@ -6,6 +6,7 @@ import { Toaster, Loading, Footer } from "./ui.jsx";
 import { createDraft } from "./lib/newQuote.js";
 import { THEME, LOGO, BACKGROUND, SHOW_BACKGROUND, setTheme } from "./theme.js";
 import NeatBackground from "./NeatBackground.jsx";
+import SheetBell from "./SheetBell.jsx";
 import Login, { AdminLogin } from "./pages/Login.jsx";
 import Home from "./pages/Home.jsx";
 import NotFound from "./pages/NotFound.jsx";
@@ -94,7 +95,7 @@ function ThemeToggle() {
   );
 }
 
-function BottomNav({ user, logout, isAdmin }) {
+function BottomNav({ user, logout }) {
   const nav = useNavigate();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
@@ -132,7 +133,7 @@ function BottomNav({ user, logout, isAdmin }) {
             <NavLink to="/advisor" onClick={close}>المستشار المالي</NavLink>
             <NavLink to="/chat" onClick={close}>المحاسب الغبي 😎</NavLink>
             <NavLink to="/dashboard" onClick={close}>الملخص</NavLink>
-            {isAdmin && <NavLink to="/finance" onClick={close}>اللوحة المالية</NavLink>}
+            <NavLink to="/finance" onClick={close}>اللوحة المالية</NavLink>
             <NavLink to="/admin" onClick={close}>لوحة التحكم</NavLink>
             <button className="item danger" onClick={logout}>تسجيل الخروج</button>
           </div>
@@ -143,7 +144,7 @@ function BottomNav({ user, logout, isAdmin }) {
 }
 
 function Shell({ children }) {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout } = useAuth();
   const loc = useLocation();
   const focus = loc.pathname.startsWith("/new/");
   usePageTitle(loc.pathname);
@@ -165,6 +166,7 @@ function Shell({ children }) {
         </nav>
         <div className="who">
           {!CLOUD && <span className="badge st-expired">وضع تجريبي</span>}
+          <SheetBell />
           <span className="name">{user.name}</span>
           {THEME.startsWith("kit") && <ThemeToggle />}
           <button className="lq sm" onClick={logout}>خروج</button>
@@ -177,7 +179,7 @@ function Shell({ children }) {
           <span>😎</span>
         </Link>
       )}
-      <BottomNav user={user} logout={logout} isAdmin={isAdmin} />
+      <BottomNav user={user} logout={logout} />
       <Toaster />
     </div>
   );
@@ -229,7 +231,7 @@ function Gate() {
         <Route path="/advisor" element={<Advisor />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/finance" element={isAdmin ? <Finance /> : <AdminLogin />} />
+        <Route path="/finance" element={<Finance />} />
         <Route path="/admin" element={isAdmin ? <Admin /> : <AdminLogin />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

@@ -1,6 +1,6 @@
 // Link between the site and the PLAN C Google Sheet, through the Apps Script
 // web app in sheet-sync/Code.gs. The URL and secret key are saved in Firestore
-// access/sheetLink (admin only), never in the repo.
+// access/sheetLink (the team reads it, only the admin changes it), never in the repo.
 import { get, put } from "./store.js";
 import CODE from "../../sheet-sync/Code.gs?raw";
 
@@ -53,16 +53,32 @@ export async function call(link, action, payload = {}) {
 // ------------------------------------------------------------------ demo
 let demo = null;
 async function demoCall(action, payload) {
-  const { demoBook, demoChanges } = await import("../data/financeDemo.js");
-  demo ||= { period: { year: 2026, month: "All Year" }, changes: [...demoChanges] };
-  const version = demo.changes.length;
-  if (action === "ping") return { ok: true, title: "PLAN C (بيانات تجريبية)", version };
-  if (action === "read") return { ok: true, title: "PLAN C (بيانات تجريبية)", version, readAt: new Date().toISOString(), sheets: demoBook(demo.period) };
-  if (action === "changes") return { ok: true, version, changes: demo.changes.filter((c) => c.id > (payload.since || 0)) };
+  const { demoBook, demoChanges, demoInputs } = await import("../data/financeDemo.js");
+  demo ||= { period: { year: 2026, month: "All Year" }, changes: [...demoChanges], inputs: demoInputs() };
+  const version = () => demo.changes.length;
+  const log = (sheet, cell, old, val) => demo.changes.push({ id: version() + 1, at: new Date().toISOString(), by: payload.by || "", sheet, cell, old, val, source: "site" });
+  if (action === "ping") return { ok: true, title: "PLAN C (بيانات تجريبية)", version: version(), script: 2 };
+  if (action === "read") return { ok: true, title: "PLAN C (بيانات تجريبية)", version: version(), script: 2, readAt: new Date().toISOString(), sheets: demoBook(demo.period, demo.inputs) };
+  if (action === "changes") return { ok: true, version: version(), changes: demo.changes.filter((c) => c.id > (payload.since || 0)) };
   if (action === "period") {
     demo.period = { year: Number(payload.year), month: payload.month };
-    demo.changes.push({ id: version + 1, at: new Date().toISOString(), by: payload.by || "", sheet: "DASHBOARD", cell: "E4", old: "", val: payload.month, source: "site" });
-    return { ok: true, version: version + 1 };
+    log("DASHBOARD", "E4", "", payload.month);
+    return { ok: true, version: version() };
+  }
+  if (action === "update" || action === "append") {
+    const sh = demo.inputs[payload.sheet];
+    if (!sh) throw new Error("read-only-sheet");
+    const head = sh.values[sh.headerRow - 1];
+    const row = action === "append" ? sh.values.length + 1 : Number(payload.row);
+    if (!sh.values[row - 1]) sh.values[row - 1] = head.map(() => "");
+    for (const [k, v] of Object.entries(payload.values || {})) {
+      const c = head.indexOf(k);
+      if (c < 0) throw new Error("unknown-column: " + k);
+      if (sh.formulaCols.includes(c)) throw new Error("formula-column: " + k);
+      log(payload.sheet, String.fromCharCode(65 + c) + row, sh.values[row - 1][c], v);
+      sh.values[row - 1][c] = v;
+    }
+    return { ok: true, row, version: version() };
   }
   throw new Error("unknown-action");
 }

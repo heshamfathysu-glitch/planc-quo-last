@@ -4,7 +4,8 @@ import { useAuth } from "../auth.jsx";
 import { createDraft } from "../lib/newQuote.js";
 import { createNda } from "../lib/newNda.js";
 
-// The home page: create a quote, with the invoice and NDA buttons under it;
+// The home page: create a quote, with the invoice and NDA buttons under it
+// and the finance board (open to the whole team);
 // everything else is in the nav.
 export default function Home() {
   const nav = useNavigate();
@@ -41,6 +42,9 @@ export default function Home() {
         </button>
         <button className="lq xl" disabled={!!pressed} onClick={nda}>
           {pressed === "nda" ? "جار الإنشاء..." : "إنشاء ملف NDA"}
+        </button>
+        <button className="lq navy xl" disabled={!!pressed} onClick={() => nav("/finance")}>
+          اللوحة المالية
         </button>
       </div>
     </section>

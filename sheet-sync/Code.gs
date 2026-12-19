@@ -11,6 +11,7 @@
  * and only on the input sheets listed in INPUT_SHEETS.
  */
 const TOKEN = "__PLANC_TOKEN__";
+const SCRIPT_VERSION = 2;
 
 // sheets the dashboard may read (report sheets are read-only)
 const READ_SHEETS = [
@@ -22,7 +23,7 @@ const READ_SHEETS = [
 // sheets the site may write rows into: name → header row (1-based)
 const INPUT_SHEETS = {
   CLIENTS: 4, PROJECTS: 4, INVOICES: 4, PAYMENTS: 4, EXPENSES: 4, FREELANCERS: 4,
-  "OWNER MONEY": 4, EMPLOYEES: 4, ADVANCES: 4, "DRAFT EXPENSES": 4, ALERTS: 4,
+  "OWNER MONEY": 4, EMPLOYEES: 4, ADVANCES: 5, "DRAFT EXPENSES": 4, ALERTS: 4,
 };
 const LOG_SHEET = "CHANGE LOG";
 const LOG_HEAD = ["Time", "By", "Sheet", "Cell", "Old value", "New value", "Source"];
@@ -38,7 +39,7 @@ function doPost(e) {
   if (!TOKEN || TOKEN.indexOf("__PLANC") === 0 || req.token !== TOKEN) return out({ ok: false, error: "unauthorized" });
   try {
     switch (req.action) {
-      case "ping": return out({ ok: true, title: book().getName(), version: version() });
+      case "ping": return out({ ok: true, title: book().getName(), version: version(), script: SCRIPT_VERSION });
       case "read": return out(read(req.sheets));
       case "changes": return out(changes(Number(req.since) || 0));
       case "update": return out(locked(() => update(req)));
@@ -79,18 +80,40 @@ function read(names) {
     const values = trim_(range.getValues()).map((row) => row.map((v) => cell_(v, tz)));
     const item = { values };
     const head = INPUT_SHEETS[name];
-    if (head && values.length > head) item.formulaCols = formulaCols_(sh, head, values[0].length);
-    if (head) item.headerRow = head;
+    if (head && values.length >= head) {
+      item.headerRow = head;
+      item.width = blockWidth_(values[head - 1]);
+      item.formulaCols = formulaCols_(sh, head, item.width);
+    }
     sheets[name] = item;
   });
-  return { ok: true, title: book().getName(), version: version(), readAt: new Date().toISOString(), sheets };
+  return { ok: true, title: book().getName(), version: version(), script: SCRIPT_VERSION, readAt: new Date().toISOString(), sheets };
 }
 
-// columns whose first data row holds a formula: the site never writes there
+// the main table: columns up to the first blank or repeated header
+// (some sheets keep a side table to the right, e.g. the freelancer list)
+function blockWidth_(headers) {
+  const seen = {};
+  for (let i = 0; i < headers.length; i++) {
+    const h = String(headers[i]).trim();
+    if (!h || seen[h]) return i;
+    seen[h] = true;
+  }
+  return headers.length;
+}
+
+// columns filled down with a formula: the site never writes there.
+// A column counts when the formula sits in most of the first rows (a single
+// typed HYPERLINK in a notes cell does not lock the column).
 function formulaCols_(sh, head, width) {
-  const f = sh.getRange(head + 1, 1, 1, width).getFormulas()[0];
+  const n = Math.max(1, Math.min(5, sh.getMaxRows() - head));
+  const f = sh.getRange(head + 1, 1, n, width).getFormulas();
   const cols = [];
-  f.forEach((x, i) => { if (x) cols.push(i); });
+  for (let c = 0; c < width; c++) {
+    let k = 0;
+    for (let r = 0; r < n; r++) if (f[r][c]) k++;
+    if (k > n / 2) cols.push(c);
+  }
   return cols;
 }
 
@@ -143,7 +166,7 @@ function update(req) {
 function append(req) {
   const sh = inputSheet_(req.sheet);
   const head = INPUT_SHEETS[req.sheet];
-  const width = sh.getLastColumn();
+  const width = blockWidth_(sh.getRange(head, 1, 1, sh.getLastColumn()).getValues()[0]);
   const headers = sh.getRange(head, 1, 1, width).getValues()[0];
   const formulas = formulaCols_(sh, head, width);
   const last = Math.max(sh.getLastRow(), head);
@@ -158,7 +181,7 @@ function append(req) {
 }
 
 function write_(sh, head, row, values, by) {
-  const width = sh.getLastColumn();
+  const width = blockWidth_(sh.getRange(head, 1, 1, sh.getLastColumn()).getValues()[0]);
   const headers = sh.getRange(head, 1, 1, width).getValues()[0].map((h) => String(h).trim());
   const entries = [];
   Object.keys(values).forEach((key) => {

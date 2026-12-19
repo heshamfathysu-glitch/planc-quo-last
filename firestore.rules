@@ -59,7 +59,12 @@ service cloud.firestore {
         && request.resource.data.code == get(/databases/$(db)/documents/access/team).data.code;
       allow delete: if isAdmin();
     }
-    // the team code itself: only the admin can see or change it
-    match /access/{id} { allow read, write: if isAdmin(); }
+    // the team code: only the admin can see or change it. The Google Sheet
+    // link (اللوحة المالية) is readable by the team too, so they can view and
+    // edit the book; only the admin changes the link.
+    match /access/{id} {
+      allow read: if isAdmin() || (id == 'sheetLink' && member());
+      allow write: if isAdmin();
+    }
   }
 }
